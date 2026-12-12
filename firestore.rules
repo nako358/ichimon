@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 自分の問題：users/{userId}（とその下の backups）は、ログインしている本人だけが読み書きできる
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      match /backups/{day} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      // 解説（1問ずつ）
+      match /ex/{qid} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // 公開した問題集：だれでも読める（ログインしていなくてもよい）
+    // 作る・書き換える・消すのは、owner が自分の uid になっている本人だけ
+    match /public/{pubId} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.owner == request.auth.uid;
+      allow update: if request.auth != null
+                    && resource.data.owner == request.auth.uid
+                    && request.resource.data.owner == request.auth.uid;
+      allow delete: if request.auth != null
+                    && resource.data.owner == request.auth.uid;
+
+      // 公開した問題集の解説：だれでも読める。書けるのは、その公開データの owner 本人だけ
+      match /ex/{qid} {
+        allow read: if true;
+        allow write: if request.auth != null
+                     && get(/databases/$(database)/documents/public/$(pubId)).data.owner == request.auth.uid;
+      }
+    }
+
+    // プロフィール（表示名とアイコン）：だれでも読める。書けるのは本人だけ
+    match /profiles/{uid} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == uid
+                   && request.resource.data.name is string
+                   && request.resource.data.name.size() > 0
+                   && request.resource.data.name.size() <= 30
+                   && (!('icon' in request.resource.data)
+                       || (request.resource.data.icon is string && request.resource.data.icon.size() < 60000));
+    }
+
+    // フォロー：follows/{フォローする人のuid}_{される人のuid}
+    // 読めるのは、フォローした本人とフォローされた本人だけ（フォロー数・フォロワー数・一覧は本人にしか見えない）
+    match /follows/{fid} {
+      allow read: if request.auth != null
+                  && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      // フォローできるのは自分の名前で、自分以外の人だけ
+      allow create: if request.auth != null
+                    && request.resource.data.from == request.auth.uid
+                    && request.resource.data.to is string
+                    && request.resource.data.to != request.auth.uid
+                    && fid == request.auth.uid + '_' + request.resource.data.to;
+      // 表示名の書き換えは、フォローした本人だけ（相手は変えられない）
+      allow update: if request.auth != null
+                    && resource.data.from == request.auth.uid
+                    && request.resource.data.from == resource.data.from
+                    && request.resource.data.to == resource.data.to;
+      // 外せるのは、フォローした本人（フォロー解除）と、フォローされた本人（フォロワーから外す）
+      allow delete: if request.auth != null
+                    && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    // ここに書いていない場所は、すべて読み書き禁止
+  }
+}

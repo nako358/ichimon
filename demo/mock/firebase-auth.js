@@ -1,0 +1,13 @@
+import {load,save,wait} from './store.js';
+const cbs=[];let cur=load('demo-cu');
+const users=()=>load('demo-users')||{};
+const fire=()=>{save('demo-cu',cur);for(const f of cbs)setTimeout(()=>f(cur),0)};
+const err=c=>Object.assign(new Error(c),{code:c});
+export const getAuth=()=>({get currentUser(){return cur}});
+export const onAuthStateChanged=(a,f)=>{cbs.push(f);setTimeout(()=>f(cur),150)};
+export const createUserWithEmailAndPassword=async(a,e,p)=>{await wait();const u=users();if(!/^\S+@\S+\.\S+$/.test(e))throw err('auth/invalid-email');if(u[e])throw err('auth/email-already-in-use');if((p||'').length<6)throw err('auth/weak-password');u[e]={p,uid:'u_'+Math.random().toString(36).slice(2,10)};save('demo-users',u);cur={uid:u[e].uid,email:e};fire()};
+export const signInWithEmailAndPassword=async(a,e,p)=>{await wait();const u=users()[e];if(!u||u.p!==p)throw err('auth/invalid-credential');cur={uid:u.uid,email:e};fire()};
+export const signOut=async()=>{cur=null;fire()};
+export class GoogleAuthProvider{};
+export const signInWithPopup=async()=>{await wait();cur={uid:'g_demo',email:'demo@gmail.com',displayName:'デモ（Google）'};fire()};
+export const sendPasswordResetEmail=async()=>{await wait()};
