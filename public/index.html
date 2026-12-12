@@ -75,6 +75,23 @@ main{padding:0 16px calc(160px + env(safe-area-inset-bottom))}
 .wkc{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:10px;cursor:pointer;font-size:15px;user-select:none;background:var(--card)}
 .wkc input{width:20px;height:20px;margin:0;accent-color:var(--ink);cursor:pointer}
 .wkc.sm{min-height:36px;padding:0 10px;font-size:14px}
+.ql .acts .wkc.mem,.pwk .wkc.mem{border-color:var(--line)}
+.pwk{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chips .cg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin-right:10px}
+.chips .cin{display:inline-flex;align-items:center;gap:4px;font-size:14px}
+.chips .cin input{width:72px;min-height:40px;padding:4px 10px;border:2px solid #fff;border-radius:10px;font:inherit;font-size:15px;font-weight:700;background:transparent;color:#fff}
+.chips .cin input::placeholder{color:rgb(255 255 255/.75);font-weight:400}
+.chips .cin.on input{background:#fff;color:var(--redd)}
+.chips .cin input:focus{outline:3px solid #fff;outline-offset:2px}
+.chips .cinfo{flex-basis:100%;font-size:14px;opacity:.95}
+.chips .cinfo b{font-size:15px}
+.chips .cinfo .wkc{background:transparent;border-color:#fff;color:#fff;opacity:1;margin-left:6px}
+.chips .cinfo .wkc input{accent-color:#fff}
+.memst{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;margin:4px 0 10px;color:var(--sub)}
+.memst b{color:var(--ink)}
+.memst .mbar{flex:0 0 120px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.memst .mbar span{display:block;height:100%;background:var(--ink)}
+.memst small{flex-basis:100%;font-size:12px}
 .wkc:focus-within{outline:3px solid var(--ai);outline-offset:2px}
 .tools button{border-width:1px;font-weight:400;font-size:15px}
 #res{margin-top:20px;border-radius:12px;font-size:18px}
@@ -145,6 +162,7 @@ main{padding:0 16px calc(160px + env(safe-area-inset-bottom))}
   <div class="tools after"><!-- 答えたあとにだけ、結果と解説の下に出すボタン -->
    <button type="button" id="bFix" hidden>打ち間違いなので正解にする</button>
    <label id="bWeak" class="wkc" hidden><input type="checkbox" id="wkChk">苦手リストに入れる</label>
+   <label id="bMem" class="wkc mem" hidden><input type="checkbox" id="memChk">覚えた（ふだんは出さない）</label>
   </div>
  </section>
  <section class="card" id="end" hidden>
@@ -152,6 +170,7 @@ main{padding:0 16px calc(160px + env(safe-area-inset-bottom))}
   <div class="btns" style="margin-top:18px">
    <button class="pri" id="bRetry">間違えた問題だけ復習</button>
    <button id="bAgain">もう一度（新しく出題）</button>
+   <button id="bFirst" hidden>最初から</button>
   </div>
   <ul class="list" id="log"></ul>
  </section>
@@ -588,7 +607,8 @@ async function shrinkIcon(file){
 }
 // ---- 自分の問題の検索 ----
 let mq='',hlQ=null; // pv: 開いている公開データ {id,title,ownerName,owner,st,cwd,openF}
-let scope=null,count=10,deck=[],i=0,log=[],phase='ask',cur=null;
+let scope=null,count=10,deck=[],i=0,log=[],phase='ask',cur=null,incMem=false;
+try{const c=parseInt(localStorage.getItem('ichimon-count'),10);if(c>=0&&c<=9999)count=c}catch(e){}
 // 出題順：'rand'=ランダム、'seq'=並べた順（一覧に並んでいる順。問題集の中は ↑↓ で並べ替えられる）。この端末に覚えておく
 let order='rand';try{if(localStorage.getItem('ichimon-order')==='seq')order='seq'}catch(e){} // scope: {st:'mine'|公開データ, id}
 let cwd=null,openF=null,mk=null,ren=null,del=null,pubAsk=null,editQ=null,msg='',msgErr=false,note='';
@@ -612,19 +632,24 @@ function weakRec(x,make,src){
  if(r&&src!=='mine'){r.q=x.q;r.a=x.a;if(x.ord)r.ord=true;else delete r.ord;if(x.ex)r.ex=true;else delete r.ex;if(!r.title)r.title=x._title||(pv&&pv.id===src?pv.title:'')}
  return r;
 }
-const cleanRec=r=>{if(r&&!r.flag&&!r.miss)delete W()[wkey(r.src,r.id)]};
+const cleanRec=r=>{if(r&&!r.flag&&!r.miss&&!r.mem)delete W()[wkey(r.src,r.id)]};
 function record(x,ok){
  if(!canWeak())return;const r=weakRec(x,!ok);if(!r)return;
  if(ok){r.streak=(r.streak||0)+1;if(r.miss&&r.streak>=2)r.miss=0}
- else{r.miss=(r.miss||0)+1;r.streak=0;r.t=Date.now()}
+ else{r.miss=(r.miss||0)+1;r.streak=0;r.t=Date.now();if(r.mem){delete r.mem;memDrop=true}}
  cleanRec(r);save();
 }
-function toggleFlag(x,src){const r=weakRec(x,true,src);r.flag=!r.flag;if(r.flag)r.t=Date.now();const on=r.flag;cleanRec(r);save();return on}
+// 「覚えた」：ふだんの出題から外す。苦手リスト・間違えた問題とは両立しない（覚えたにすると外れる）。出題で間違えると自動で外れる
+let memDrop=false;
+function setMem(x,on,src){const r=weakRec(x,true,src);if(!r)return false;if(on){r.mem=true;r.flag=false;r.miss=0;r.streak=0}else delete r.mem;cleanRec(r);save();return on}
+const isMem=(x,src)=>{if(!canWeak())return false;const r=recOf(x,src);return !!(r&&r.mem)};
+function toggleFlag(x,src){const r=weakRec(x,true,src);r.flag=!r.flag;if(r.flag){r.t=Date.now();delete r.mem}const on=r.flag;cleanRec(r);save();return on}
 const recOf=(x,src)=>{src=src||curSrc(x);return src?W()[wkey(src,x.id)]:null};
 // 復習で出す問題（自分の問題は今の内容、公開の問題は控えから）
 function weakItems(kind){
  const out=[];
  for(const [k,r] of Object.entries(W())){
+  if(!r.flag&&!r.miss)continue;
   if(kind==='flag'&&!r.flag)continue;if(kind==='miss'&&!r.miss)continue;
   let x;
   if(r.src==='mine'){const q=Q(db,r.id);if(!q||!refs(db,r.id).length)continue;x={...q,_src:'mine'}}
@@ -636,10 +661,12 @@ function weakItems(kind){
 const weakCounts=()=>{let f=0,m=0;for(const r of Object.values(W())){if(r.flag)f++;if(r.miss)m++}return {f,m,all:weakItems('all').length}};
 const srcLabel=x=>{if(x._src&&x._src!=='mine')return 'みんなの問題'+(x._title?' › '+x._title:'');const f=refs(db,x.id)[0];return f?pathTxt(db,f.id):''};
 const wkBox=(attr,val,on)=>`<label class="wkc sm"><input type="checkbox" ${attr}="${esc(val)}"${on?' checked':''}>苦手リスト</label>`;
-function drawWeakBtn(){const b=$('bWeak');if(!canWeak()||!cur||phase!=='done'){b.hidden=true;return}b.hidden=false;const r=recOf(cur);$('wkChk').checked=!!(r&&r.flag)}
+const memBox=(attr,val,on)=>`<label class="wkc sm mem"><input type="checkbox" ${attr}="${esc(val)}"${on?' checked':''}>覚えた</label>`;
+function drawWeakBtn(){const b=$('bWeak'),m=$('bMem');if(!canWeak()||!cur||phase!=='done'){b.hidden=m.hidden=true;return}b.hidden=m.hidden=false;const r=recOf(cur);$('wkChk').checked=!!(r&&r.flag);$('memChk').checked=!!(r&&r.mem)}
 // 一覧に表示されている順（分類の中は、分類→問題集の順。問題集の中は並べた順）に問題を集める
 const orderedQids=(st,id)=>{const n=node(st,id);if(n&&n.t==='f')return n.q.slice();const out=[],seen=new Set();for(const [x] of tree(st,id,0,[]))if(x.t==='f')for(const q of x.q)if(!seen.has(q)){seen.add(q);out.push(q)}return out};
-const pool=()=>{if(scope&&scope.st==='weak')return weakItems(scope.kind);const st=scopeSt();return st?orderedQids(st,scope.id).map(id=>Q(st,id)).filter(Boolean):[]};
+const poolAll=()=>{if(scope&&scope.st==='weak')return weakItems(scope.kind);const st=scopeSt();return st?orderedQids(st,scope.id).map(id=>Q(st,id)).filter(Boolean):[]};
+const pool=()=>{const p=poolAll();return incMem||(scope&&scope.st==='weak')?p:p.filter(x=>!isMem(x))};
 const arrange=list=>order==='rand'?shuffle(list):list;
 const tas=()=>[...$('inps').querySelectorAll('textarea')];
 const focusInp=()=>{const t=tas()[0];if(t)t.focus({preventScroll:true})};
@@ -648,16 +675,39 @@ function drawScope(){
  const st=scopeSt();
  $('scopeT').textContent=!scope?'まだ選んでいません':scope.st==='weak'?'復習：'+({all:'苦手リストと間違えた問題',flag:'苦手リストの問題',miss:'間違えた問題'}[scope.kind]):scope.st==='mine'?(scope.id?pathTxt(db,scope.id):'自分の問題すべて'):'みんなの問題 › '+pathTxt(st,scope.id);
  $('bAllScope').hidden=!(user&&loaded)||(scope&&scope.st==='mine'&&!scope.id);
- $('counts').innerHTML='<label>出題数</label>'+[10,20,0].map(n=>`<button type="button" aria-pressed="${n===count}" data-n="${n}">${n||'全問'}</button>`).join('')+'<label style="margin-left:10px">出題順</label>'+[['rand','ランダム'],['seq','並べた順']].map(([k,t])=>`<button type="button" aria-pressed="${order===k}" data-ord="${k}">${t}</button>`).join('');
+ const all=scope?poolAll():[],memN=scope&&scope.st!=='weak'?all.filter(x=>isMem(x)).length:0,avail=all.length-(incMem?0:memN),preset=[10,0].includes(count);
+ $('counts').innerHTML='<span class="cg"><label>出題数</label>'+[10,0].map(n=>`<button type="button" aria-pressed="${n===count}" data-n="${n}">${n||'全問'}</button>`).join('')+`<span class="cin${preset?'':' on'}"><input type="number" id="cntIn" min="1" max="9999" inputmode="numeric" placeholder="自由" aria-label="出題数を入力" value="${preset?'':count}">問</span></span>`
+  +'<span class="cg"><label>出題順</label>'+[['rand','ランダム'],['seq','並べた順']].map(([k,t])=>`<button type="button" aria-pressed="${order===k}" data-ord="${k}">${t}</button>`).join('')+'</span>'
+  +(scope?`<span class="cg cinfo">出題できる問題：<b>${avail}問</b>${count&&avail>count?`（そのうち ${count}問を出題）`:''}${memN?`<label class="wkc sm mem"><input type="checkbox" id="incMem"${incMem?' checked':''}>覚えた問題（${memN}問）も出す</label>`:''}</span>`:'');
 }
 function hideCards(){$('play').hidden=$('end').hidden=$('empty').hidden=true}
 function start(list){deck=list;i=0;log=[];hideCards();$('play').hidden=false;show()}
-function newGame(){
+// 続けて出題するときに、前の回と同じ問題が出ないようにする
+// 並べた順：前の回の続き（11〜20問目…）から。最後まで行ったら最初に戻る
+// ランダム：まだ出していない問題から選ぶ。全部出したら一巡したことにして、また全体から選ぶ
+let seqNext=0,seqFrom=0,seqTotal=0,randSeen=new Set(),gameKey='';
+const qk=x=>(x._src||'')+':'+x.id;
+function newGame(cont){
+ const key=JSON.stringify([scope&&scope.st&&scope.st.nodes?'pub:'+scope.pid:scope&&scope.st,scope&&(scope.id||scope.kind),order,count,incMem]);
+ if(!cont||key!==gameKey){seqNext=0;randSeen=new Set()}
+ gameKey=key;
  const p=arrange(pool());
  if(!p.length){hideCards();$('empty').hidden=false;
-  $('emptyT').textContent=scope?'ここにはまだ問題がありません':'解きたい問題を選んでください';
+  const memAll=scope&&!incMem&&poolAll().length>0;
+  $('emptyT').textContent=memAll?'この範囲の問題は、すべて「覚えた」にしてあります':scope?'ここにはまだ問題がありません':'解きたい問題を選んでください';
+  if(memAll){$('emptyS').textContent='上の「覚えた問題も出す」にチェックを入れると出題できます。';return}
   $('emptyS').textContent=scope&&scope.st==='mine'?'下の「自分の問題」で分類や問題集を作り、問題集の中に問題を入れると、ここから出題されます。':'下の「みんなの問題」から、公開されている問題集を選んで「▶ 解く」を押してください。';return}
- start(count?p.slice(0,count):p);
+ if(!count||count>=p.length){seqFrom=0;seqTotal=p.length;seqNext=0;start(p);return}
+ if(order==='seq'){
+  if(seqNext>=p.length)seqNext=0;
+  seqFrom=seqNext;seqTotal=p.length;const d=p.slice(seqFrom,seqFrom+count);seqNext=seqFrom+d.length;start(d);return}
+ seqTotal=p.length;
+ let fresh=p.filter(x=>!randSeen.has(qk(x)));
+ if(!fresh.length){randSeen=new Set();fresh=p}
+ let d=fresh.slice(0,count);
+ if(d.length<count){randSeen=new Set();const used=new Set(d.map(qk));d=d.concat(p.filter(x=>!used.has(qk(x))).slice(0,count-d.length))}
+ for(const x of d)randSeen.add(qk(x));
+ start(d);
 }
 function show(){
  cur=deck[i];phase='ask';
@@ -675,11 +725,13 @@ function answer(skip){
  const marks=skip?ps.map(()=>false):match(users,ps,cur.ord);
  const ok=!skip&&marks.length===ps.length&&marks.every(Boolean);
  log.push({it:cur,u:skip?'（わからない）':users.filter(Boolean).join(' ＋ '),ok});phase='done';
- record(cur,ok);drawWeakBtn();
+ memDrop=false;record(cur,ok);drawWeakBtn();
  let h=ok?'⭕ 正解！':'❌ 不正解';
  if(ps.length===1){const alts=ps[0].split('/').map(s=>s.trim()).filter(Boolean);
   h+=`<br>答え：<b>${esc(alts[0])}</b>`+(alts.length>1?`<span class="you">（${esc(alts.slice(1).join('、'))} も可）</span>`:'')+(ok?'':`<div class="you">あなたの答え：${esc(skip?'—':users[0]||'—')}</div>`);
  }else h+=`<br>答え：<b>${esc(showA(cur.a,cur.ord))}</b><span class="you">（${cur.ord?'順番どおり':'順不同'}）</span>`+(ok||skip?'':`<div class="you">あなたの答え：${users.map((u,k)=>`${marks[k]?'○':'×'} ${esc(u||'—')}`).join('　')}</div>`);
+ if(memDrop)h+='<div class="you">間違えたので「覚えた」から外しました</div>';
+ if(memDrop){if(tab==='mine'&&openF){const ul=$('ex').querySelector('.ql'),f=node(db,openF);if(ul&&f){ul.innerHTML=qlBody(f);const ms=$('ex').querySelector('.memst');if(ms)ms.outerHTML=memStat(f)}}else if(tab==='pub'&&pv)drawEx();drawScope()}
  $('res').className='on '+(ok?'ok':'ng');$('res').innerHTML=h+'<div class="nx">Enter で次へ</div>';
  for(const t of tas())t.disabled=true;
  showEx(cur);
@@ -701,8 +753,11 @@ function finish(){
  hideCards();$('end').hidden=false;
  const ok=log.filter(x=>x.ok).length;
  $('pct').textContent=Math.round(ok/log.length*100)+'%';
- $('sum').textContent=`${log.length}問中 ${ok}問 正解`;
+ const sq=order==='seq'&&count&&seqTotal>count;
+ $('sum').textContent=`${log.length}問中 ${ok}問 正解`+(sq?`（${seqFrom+1}〜${seqFrom+deck.length}問目 / 全${seqTotal}問）`:'');
  $('bRetry').hidden=ok===log.length;
+ if(sq){const rest=seqTotal-seqNext;$('bAgain').textContent=rest>0?`次の${Math.min(count,rest)}問へ（${seqNext+1}〜${seqNext+Math.min(count,rest)}問目）`:`最初から（1〜${Math.min(count,seqTotal)}問目）`;$('bFirst').hidden=!(rest>0&&seqFrom>0)}
+ else{$('bAgain').textContent=count&&seqTotal>count?`次の${count}問へ（新しく出題）`:'もう一度（新しく出題）';$('bFirst').hidden=true}
  $('log').innerHTML=log.map(x=>`<li><span class="m ${x.ok?'o':'x'}">${x.ok?'○':'×'}</span><div>${esc(x.it.q)}<small>答え：${esc(showA(x.it.a,x.it.ord))}${x.ok?'':'　／　あなた：'+esc(x.u||'—')}</small></div></li>`).join('');
  $('bRetry').focus();
 }
@@ -712,13 +767,20 @@ const ime=e=>e.isComposing||e.keyCode===229;
 $('inps').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();e.stopPropagation();if(ime(e))return;const ts=tas(),k=ts.indexOf(e.target);if(k>-1&&k<ts.length-1)ts[k+1].focus();else $('f').requestSubmit()});
 $('f').addEventListener('submit',e=>{e.preventDefault();if(phase==='ask')answer(false);else next()});
 $('bSkip').addEventListener('click',()=>answer(true));
+$('memChk').addEventListener('change',()=>{if(!cur||!canWeak())return;setMem(cur,$('memChk').checked);drawWeakBtn();drawScope();if(tab==='rev'||(tab==='mine'&&openF)||(tab==='pub'&&pv))drawEx()});
 $('wkChk').addEventListener('change',()=>{if(!cur||!canWeak())return;toggleFlag(cur);drawWeakBtn();if(tab==='rev'||(tab==='mine'&&openF)){const ul=$('ex').querySelector('.ql'),f=node(db,openF);if(tab==='mine'&&ul&&f)ul.innerHTML=qlBody(f);else drawEx()}});
 $('bHint').addEventListener('click',()=>{const ps=parts(cur.a);$('hint').textContent='ヒント：'+ps.map((p,k)=>{const a=[...first(p)];return (ps.length>1&&cur.ord?`${k+1}番目は`:'')+`「${a[0]}」から始まる ${a.length} 文字`}).join('、');focusInp()});
 $('bFix').addEventListener('click',()=>{log[log.length-1].ok=true;if(canWeak()){const r=recOf(cur);if(r){r.miss=Math.max(0,(r.miss||0)-1);r.streak=(r.streak||0)+1;cleanRec(r);save()}drawWeakBtn()}$('res').className='on ok';$('res').firstChild.textContent='⭕ 正解にしました';$('bFix').hidden=true;$('score').textContent=`正解 ${log.filter(x=>x.ok).length}`;$('go').focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&phase==='done'&&!$('play').hidden&&!$('dlg').open&&!$('mdlg').open&&!/TEXTAREA|INPUT|SELECT|BUTTON/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable){e.preventDefault();next()}});
 $('bRetry').addEventListener('click',()=>{start(arrange(log.filter(x=>!x.ok).map(x=>x.it)));focusInp()});
-$('bAgain').addEventListener('click',()=>{newGame();if(!$('play').hidden)focusInp()});
-$('counts').addEventListener('click',e=>{const o=e.target.closest('[data-ord]');if(o){order=o.dataset.ord;try{localStorage.setItem('ichimon-order',order)}catch(err){}drawScope();newGame();return}const b=e.target.closest('[data-n]');if(!b)return;count=+b.dataset.n;drawScope();newGame()});
+$('bAgain').addEventListener('click',()=>{newGame(true);if(!$('play').hidden)focusInp()});
+$('bFirst').addEventListener('click',()=>{newGame();if(!$('play').hidden)focusInp()});
+$('counts').addEventListener('click',e=>{const o=e.target.closest('[data-ord]');if(o){order=o.dataset.ord;try{localStorage.setItem('ichimon-order',order)}catch(err){}drawScope();newGame();return}const b=e.target.closest('[data-n]');if(!b)return;count=+b.dataset.n;try{localStorage.setItem('ichimon-count',count)}catch(err){}drawScope();newGame()});
+$('counts').addEventListener('change',e=>{
+ if(e.target.id==='incMem'){incMem=e.target.checked;drawScope();newGame();return}
+ if(e.target.id==='cntIn'){const v=parseInt(String(e.target.value).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)),10);if(!(v>=1)){drawScope();return}count=Math.min(v,9999);try{localStorage.setItem('ichimon-count',count)}catch(err){}drawScope();newGame()}
+});
+$('counts').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cntIn'&&!ime(e)){e.preventDefault();e.target.blur()}});
 $('bAllScope').addEventListener('click',()=>{scope={st:'mine',id:null};drawScope();newGame()});
 $('bGoLib').addEventListener('click',()=>$('lib').scrollIntoView({behavior:'smooth'}));
 const playFrom=(st,id,pid)=>{scope={st,id,pid};drawScope();newGame();window.scrollTo({top:0,behavior:'smooth'});if(!$('play').hidden)focusInp()};
@@ -859,7 +921,7 @@ function revView(){
  h+=`<p class="desc" style="border:0;padding:0">出題で間違えた問題（「わからない」も含む）は、自動でここにたまります。2回続けて正解すると「間違えた問題」から外れます。「苦手リスト」に入れた問題は、自分で外すまで残ります。この一覧はあなたにしか見えません。</p>`;
  h+=`<div class="tb"><button type="button" class="play" data-rev="all"${c.all?'':' disabled'}>▶ まとめて復習（${c.all}問）</button><button type="button" data-rev="flag"${c.f?'':' disabled'}>▶ 苦手リストだけ（${c.f}問）</button><button type="button" data-rev="miss"${c.m?'':' disabled'}>▶ 間違えた問題だけ（${c.m}問）</button></div>`;
  if(!list.length)return h+'<div class="box"><p class="none">まだありません。出題で間違えるか、出題中や問題の一覧で「苦手リストに入れる」を押すと、ここにたまります。</p></div>';
- return h+'<ul class="ql">'+list.map((x,k)=>{const r=W()[x._key];return `<li><span class="qn">${k+1}</span><span class="qt">${esc(x.q)}<small>${esc(listA(x))}</small>${r.miss?`<em class="wt m">間違えた ×${r.miss}</em>`:''}<em>${esc(srcLabel(x))}</em></span><span class="acts">${wkBox('data-wflag',x._key,r.flag)}<button type="button" data-wdel="${esc(x._key)}">一覧から外す</button></span></li>`}).join('')+'</ul>';
+ return h+'<ul class="ql">'+list.map((x,k)=>{const r=W()[x._key];return `<li><span class="qn">${k+1}</span><span class="qt">${esc(x.q)}<small>${esc(listA(x))}</small>${r.miss?`<em class="wt m">間違えた ×${r.miss}</em>`:''}<em>${esc(srcLabel(x))}</em></span><span class="acts">${wkBox('data-wflag',x._key,r.flag)}${memBox('data-wmem',x._key,r.mem)}<button type="button" data-wdel="${esc(x._key)}">一覧から外す</button></span></li>`}).join('')+'</ul>';
 }
 function revBar(){
  if(!canWeak())return '';const c=weakCounts();if(!c.all)return '';
@@ -878,10 +940,13 @@ async function loadBackups(){
  drawEx();
 }
 // 問題集の中の問題の一覧（並び順がそのまま「並べた順」の出題順になる）
+// 問題集の「覚えた」の数（チェックした問題は、ふだんの出題に出ない）
+function memStat(f){if(!canWeak()||!f.q.length)return '<p class="memst" hidden></p>';const m=f.q.filter(id=>(W()[wkey('mine',id)]||{}).mem).length;
+ return `<p class="memst">覚えた <b>${m}</b> / ${f.q.length}問<span class="mbar"><span style="width:${Math.round(m/f.q.length*100)}%"></span></span>${m?'<small>「覚えた」にした問題は、ふだんの出題では出ません</small>':''}</p>`}
 function qlBody(f){
  if(!f.q.length)return '<li class="none" style="display:block">まだ問題がありません。上の欄から追加してください。</li>';
  return f.q.map((id,k)=>{const x=Q(db,id);if(!x)return'';const others=refs(db,id).filter(r=>r.id!==f.id);
-  return `<li data-qid="${id}"${editQ===id?' class="ed"':hlQ===id?' class="hl"':''}><span class="grip" title="ドラッグして並べ替え" aria-hidden="true"><svg viewBox="0 0 14 22"><g fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="10" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="10" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="10" cy="18" r="2"/></g></svg></span><span class="qn">${k+1}</span><span class="qt">${esc(x.q)}<small>${esc(listA(x))}</small>${parts(x.a).length>1?`<em class="k">完答（${x.ord?'順番どおり':'順不同'}）</em>`:''}${x.ex?'<em>解説あり</em>':''}${others.length?`<em>ほかに：${esc(others.map(r=>pathTxt(db,r.id)).join('、'))}</em>`:''}${(()=>{const r=W()[wkey('mine',id)];return r&&r.miss?`<em class="wt m">間違えた ×${r.miss}</em>`:''})()}</span><span class="acts">${wkBox('data-qflag',id,(W()[wkey('mine',id)]||{}).flag)}<button type="button" class="mv" data-up="${id}"${k===0?' disabled':''} aria-label="1つ上へ">↑</button><button type="button" class="mv" data-down="${id}"${k===f.q.length-1?' disabled':''} aria-label="1つ下へ">↓</button><button type="button" data-ed="${id}">編集</button><button type="button" data-rm="${id}">${others.length?'この問題集から外す':'削除'}</button></span></li>`}).join('');
+  return `<li data-qid="${id}"${editQ===id?' class="ed"':hlQ===id?' class="hl"':''}><span class="grip" title="ドラッグして並べ替え" aria-hidden="true"><svg viewBox="0 0 14 22"><g fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="10" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="10" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="10" cy="18" r="2"/></g></svg></span><span class="qn">${k+1}</span><span class="qt">${esc(x.q)}<small>${esc(listA(x))}</small>${parts(x.a).length>1?`<em class="k">完答（${x.ord?'順番どおり':'順不同'}）</em>`:''}${x.ex?'<em>解説あり</em>':''}${others.length?`<em>ほかに：${esc(others.map(r=>pathTxt(db,r.id)).join('、'))}</em>`:''}${(()=>{const r=W()[wkey('mine',id)];return r&&r.miss?`<em class="wt m">間違えた ×${r.miss}</em>`:''})()}</span><span class="acts">${wkBox('data-qflag',id,(W()[wkey('mine',id)]||{}).flag)}${memBox('data-qmem',id,!!(W()[wkey('mine',id)]||{}).mem)}<button type="button" class="mv" data-up="${id}"${k===0?' disabled':''} aria-label="1つ上へ">↑</button><button type="button" class="mv" data-down="${id}"${k===f.q.length-1?' disabled':''} aria-label="1つ下へ">↓</button><button type="button" data-ed="${id}">編集</button><button type="button" data-rm="${id}">${others.length?'この問題集から外す':'削除'}</button></span></li>`}).join('');
 }
 // ---- ファイルや一覧からまとめて追加 ----
 // 1行（表の1段）に1問。左から「問題・答え・解説（任意）・順番（任意）」。Excel（.xlsx）・Word（.docx）・CSV・テキストを読める。
@@ -1104,7 +1169,7 @@ function fileView(){
   <button type="button" data-bulk>読み込んで確認する</button>
   <div id="bulkPrev">${bulkPrevHtml()}</div></div>
  </details>
- <ul class="ql">`+qlBody(f)+'</ul>';
+ ${memStat(f)}<ul class="ql">`+qlBody(f)+'</ul>';
  return h;
 }
 const getA=()=>[...$('ex').querySelectorAll('#aWrap textarea')].map(t=>t.value);
@@ -1303,7 +1368,7 @@ function pubView(){
  h+=`<div class="tb"><button type="button" class="play" data-pplay="${n.id}"${n.q.length?'':' disabled'}>▶ この問題集を出題</button><button type="button" data-hidea aria-pressed="${hideA}">${hideA?'答えを表示':'答えを隠す'}</button><button type="button" data-copy="${pv.id}">リンクをコピー</button></div><ul class="ql${hideA?' hideA':''}">`;
  h+=n.q.map((id,qi)=>{const x=Q(st,id);if(!x)return'';const k=pv.id+':'+id,open=pexOpen.has(id);
   const wr=canWeak()?W()[wkey(pv.id,id)]:null;
-  return `<li style="display:block"><span class="qt"><b style="color:var(--sub);margin-right:8px">${qi+1}</b>${esc(x.q)}<small>${esc(listA(x))}</small>${parts(x.a).length>1?`<em class="k">完答（${x.ord?'順番どおり':'順不同'}）</em>`:''}${wr&&wr.miss?`<em class="wt m">間違えた ×${wr.miss}</em>`:''}</span>${canWeak()?`<span style="display:block;margin-top:4px">${wkBox('data-pflag',id,wr&&wr.flag)}</span>`:''}${x.ex?`<button type="button" class="pexb" data-pex="${id}">${open?'解説を閉じる':'解説を見る'}</button>${open?`<div class="exb"><div class="exc">${exCache.has(k)?(exCache.get(k)??'<p>解説が見つかりませんでした</p>'):'読み込み中…'}</div></div>`:''}`:''}</li>`}).join('')||'<li class="none" style="display:block">問題がありません。</li>';
+  return `<li style="display:block"><span class="qt"><b style="color:var(--sub);margin-right:8px">${qi+1}</b>${esc(x.q)}<small>${esc(listA(x))}</small>${parts(x.a).length>1?`<em class="k">完答（${x.ord?'順番どおり':'順不同'}）</em>`:''}${wr&&wr.miss?`<em class="wt m">間違えた ×${wr.miss}</em>`:''}</span>${canWeak()?`<span class="pwk">${wkBox('data-pflag',id,wr&&wr.flag)}${memBox('data-pmem',id,wr&&wr.mem)}</span>`:''}${x.ex?`<button type="button" class="pexb" data-pex="${id}">${open?'解説を閉じる':'解説を見る'}</button>${open?`<div class="exb"><div class="exc">${exCache.has(k)?(exCache.get(k)??'<p>解説が見つかりませんでした</p>'):'読み込み中…'}</div></div>`:''}`:''}</li>`}).join('')||'<li class="none" style="display:block">問題がありません。</li>';
  return h+'</ul>';
 }
 
@@ -1316,9 +1381,12 @@ $('ex').addEventListener('toggle',e=>{if(e.target.id==='bulkD')bulkOpen=e.target
 $('ex').addEventListener('change',async e=>{
  { // 苦手リストのチェックボックス
   const d=e.target.dataset||{};
-  if(d.wflag){const r=W()[d.wflag];if(r){r.flag=e.target.checked;cleanRec(r);save()}drawEx();return}
-  if(d.qflag){const x=Q(db,d.qflag);if(x){const r=recOf(x,'mine');if(!!(r&&r.flag)!==e.target.checked)toggleFlag(x,'mine')}return}
-  if(d.pflag){const x=Q(pv.st,d.pflag);if(x){const r=recOf(x,pv.id);if(!!(r&&r.flag)!==e.target.checked)toggleFlag({...x,_title:pv.title},pv.id)}return}
+  if(d.wflag){const r=W()[d.wflag];if(r){r.flag=e.target.checked;if(r.flag)delete r.mem;cleanRec(r);save()}drawEx();return}
+  if(d.wmem){const r=W()[d.wmem];if(r){if(e.target.checked){r.mem=true;r.flag=false;r.miss=0;r.streak=0}else delete r.mem;cleanRec(r);save()}drawEx();return}
+  if(d.qmem){const x=Q(db,d.qmem);if(x)setMem(x,e.target.checked,'mine');const ul=$('ex').querySelector('.ql'),f=node(db,openF);if(ul&&f){ul.innerHTML=qlBody(f);const ms=$('ex').querySelector('.memst');if(ms)ms.outerHTML=memStat(f)}drawScope();return}
+  if(d.pmem){const x=Q(pv.st,d.pmem);if(x)setMem({...x,_title:pv.title},e.target.checked,pv.id);drawEx();drawScope();return}
+  if(d.qflag){const x=Q(db,d.qflag);if(x){const r=recOf(x,'mine');if(!!(r&&r.flag)!==e.target.checked)toggleFlag(x,'mine')}const ul=$('ex').querySelector('.ql'),f=node(db,openF);if(ul&&f){ul.innerHTML=qlBody(f);const ms=$('ex').querySelector('.memst');if(ms)ms.outerHTML=memStat(f)}drawScope();return}
+  if(d.pflag){const x=Q(pv.st,d.pflag);if(x){const r=recOf(x,pv.id);if(!!(r&&r.flag)!==e.target.checked)toggleFlag({...x,_title:pv.title},pv.id)}drawEx();return}
  }if(e.target.id==='icFile'){const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=await shrinkIcon(f);await setIcon(d)}catch(err){console.error(err);note='この画像は使えませんでした。別の画像を選んでください';drawEx()}return}if(e.target.id==='bulkAll'&&bulkRows){for(const x of bulkRows.ok)x.on=e.target.checked;for(const c of $('ex').querySelectorAll('[data-bsel]')){c.checked=e.target.checked;c.closest('tr').classList.toggle('off',!c.checked)}bulkSync();return}
   if(e.target.dataset&&e.target.dataset.bsel!==undefined&&bulkRows){const x=bulkRows.ok[+e.target.dataset.bsel];if(x){x.on=e.target.checked;e.target.closest('tr').classList.toggle('off',!x.on);bulkSync()}return}
   if(e.target.id==='bulkFile'){const f=e.target.files[0];e.target.value='';if(!f)return;bulkOpen=true;
