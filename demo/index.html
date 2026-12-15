@@ -54,7 +54,7 @@ header button[aria-pressed=true]{background:#fff;color:var(--redd)}
    <div class="who" id="guestBar" hidden><span>ログインせずに見ています</span><button type="button" id="bToLogin">ログイン / 新規登録</button></div>
   </div>
   <p class="lead">答えを打ち込んで Enter で判定します。ひらがなとカタカナ、全角と半角の違いや、答えの最後の「県」「市」などの有無は気にしなくて大丈夫です。</p>
-  <p style="background:rgb(0 0 0/.18);border-radius:8px;padding:6px 10px;font-size:14px">デモ版：本物のサーバーにはつながっていません。アカウントや問題はこのブラウザの中だけに保存されます（好きなメールアドレスとパスワードで新規登録して試せます）。本番に移すときは、アカウント設定の「書き出す」を使ってください。</p>
+  <p style="background:rgb(0 0 0/.18);border-radius:8px;padding:6px 10px;font-size:14px">デモ版：本物のサーバーにはつながっていません。アカウントや問題はこのブラウザの中だけに保存されます（好きなメールアドレスとパスワードで新規登録して試せます）。本番に移すときは、アカウント設定の「データをファイルに保存」を使ってください。</p>
   <div class="scope" id="scopeBox" hidden>出題範囲：<b id="scopeT"></b><button type="button" id="bAllScope" hidden>自分の問題すべてに戻す</button></div>
   <div class="chips" id="counts" hidden></div>
  </div>
@@ -288,6 +288,16 @@ main{padding:0 16px calc(160px + env(safe-area-inset-bottom))}
 .cpchk .scan{color:var(--sub)}
 .cpchk .note2{color:var(--ink)}
 .qil.hid{display:block;background:var(--hov);border:1px dashed var(--line);border-radius:8px;padding:14px;text-align:center}
+.accsec{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 12px}
+.accsec>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 44px 12px 16px;position:relative;border-radius:12px}
+.accsec>summary::-webkit-details-marker{display:none}
+.accsec>summary::after{content:'';position:absolute;right:18px;top:50%;width:9px;height:9px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+.accsec[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+.accsec>summary:hover{background:var(--hov)}
+.accsec>summary small{color:var(--sub);font-size:13px}
+.accsec .accin{padding:0 16px 14px;font-size:15px}
+.accsec .accin p{margin:0 0 8px}
+.accsec .accin ul{margin:0 0 8px;padding-left:1.2em;line-height:1.7}
 .admt{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
 .admt th,.admt td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line)}
 .admt th{white-space:nowrap}
@@ -727,7 +737,7 @@ try{const c=parseInt(localStorage.getItem('ichimon-count'),10);if(c>=0&&c<=9999)
 // 出題順：'rand'=ランダム、'seq'=並べた順（一覧に並んでいる順。問題集の中は ↑↓ で並べ替えられる）。この端末に覚えておく
 let order='rand';try{if(localStorage.getItem('ichimon-order')==='seq')order='seq'}catch(e){} // scope: {st:'mine'|公開データ, id}
 let cwd=null,openF=null,mk=null,ren=null,del=null,pubAsk=null,editQ=null,msg='',msgErr=false,note='';
-let bk=null,bkOpen=false,bkAsk=null;
+let bk=null,bkOpen=false,bkAsk=null,accOpen={},wasAcc=false;
 const say=(t,err)=>{msg=t;msgErr=!!err};
 const setHash=h=>{try{history.replaceState(null,'',h)}catch(e){try{location.hash=h.startsWith('#')?h:''}catch(e2){}}};
 
@@ -999,6 +1009,7 @@ function commit(){
 }
 function drawEx(){
  let h='';
+ if(tab!=='acc'&&wasAcc){accOpen={};bkAsk=null;adm=adm==='loading'?adm:null;impOpen=false;expText=null}wasAcc=tab==='acc';
  if(tab==='mine')h=mineView();else if(tab==='acc')h=accView();else if(tab==='fol')h=folView();else if(tab==='rev')h=revView();else h=pv?pubView():pc?creatorView():pubListView();
  $('ex').innerHTML=h;
  if(tab==='mine'&&openF){const x=editQ&&Q(db,editQ);if(x){$('qIn').value=x.q;$('cIn').value=x.c||''}qPrev();setAnswers(x?parts(x.a):[''],x?!!x.ord:false)}
@@ -1090,7 +1101,6 @@ function mineView(){
  }
  if(!ks.length&&!mk)h+=`<p class="none">${cwd?'この分類は空です。':'まだ何もありません。'}「＋ 分類を作る」で「日本史」のような分類を作り、その中に「＋ 問題集を作る」で問題集を作りましょう。問題は問題集の中に入れます。</p>`;
  h+='</div>';
- if(!cwd)h+=`<details class="sub" id="bkD" style="margin-top:22px"${bkOpen?' open':''}><summary>バックアップから戻す</summary><p>その日に最初に保存したときの直前の状態が、日付ごとに自動で残っています。</p>${bkHtml()}</details>`;
  return h+'</div>';
 }
 function drawMRes(){
@@ -1529,16 +1539,18 @@ function creatorView(){
 // 形式：{type:'ichimon-export', v:1, db:{nodes,qs,weak}, ex:{問題id:解説html}, qi:{問題id:問題の図}}。読み込むときは id を新しく振り直して、今のデータに足す。
 let expText=null,impOpen=false;
 async function doExport(){
- note='書き出しています…';expText=null;drawEx();
+ note='ファイルにまとめています…';drawEx();
  const ex={},qi={};
  try{const s=await getDocs(collection(fs,'users',user.uid,'ex'));const used=new Set(db.qs.filter(x=>x.ex||x.qi).map(x=>x.id));for(const d of s.docs)if(used.has(d.id)){const v=d.data();if(v.html)ex[d.id]=v.html;if(okImg(v.qimg))qi[d.id]=v.qimg}}catch(e){console.error(e)}
  const w={};for(const [k,r] of Object.entries(W()))if(r.src==='mine')w[k]=r;
  const nodes=db.nodes.map(n=>{const c={...n};delete c.pub;delete c.pubEx;return c});
- expText=JSON.stringify({type:'ichimon-export',v:DV,db:{nodes,qs:db.qs,weak:w},ex,qi});
- note=`${db.qs.length}問（分類・問題集 ${db.nodes.length}個、解説 ${Object.keys(ex).length}件、問題の図 ${Object.keys(qi).length}件）を書き出しました。下の「コピー」を押してください`;drawEx();
+ const text=JSON.stringify({type:'ichimon-export',v:DV,db:{nodes,qs:db.qs,weak:w},ex,qi});
+ const d=new Date(),name=`一問一答-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+ const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ note=`${db.qs.length}問（分類・問題集 ${db.nodes.length}個、解説 ${Object.keys(ex).length}件、問題の図 ${Object.keys(qi).length}件）を「${name}」として保存しました（ダウンロードのフォルダに入ります）`;drawEx();
 }
 async function doImport(text){
- let d;try{d=JSON.parse(text.trim())}catch(e){note='読み込めませんでした。書き出したデータを、最初から最後まで全部貼り付けてください';drawEx();return}
+ let d;try{d=JSON.parse(text.trim())}catch(e){note='読み込めませんでした。「ファイルに保存」で作ったファイルを選んでください';drawEx();return}
  if(!d||d.type!=='ichimon-export'||!d.db||!Array.isArray(d.db.nodes)||!Array.isArray(d.db.qs)){note='この形式のデータは読み込めません';drawEx();return}
  if((d.v||1)>DV){note='新しい版で書き出したデータです。ページを再読み込みしてからやり直してください';drawEx();return}
  const map=new Map(),nid=id=>{if(!map.has(id))map.set(id,uid());return map.get(id)};
@@ -1555,7 +1567,7 @@ async function doImport(text){
   try{await setDoc(doc(fs,'users',user.uid,'ex',id),{html:h,qimg:qi,updatedAt:serverTimestamp()});const x=qs.find(x=>x.id===id);if(h){x.ex=true;if(/<img/i.test(h))x.exi=true;exN++}if(qi){x.qi=true;qiN++}}catch(e){console.error(e)}}
  db.nodes.push(...nodes);db.qs.push(...qs);
  for(const r of Object.values(d.db.weak||{}))if(r&&r.src==='mine'&&map.has(r.id)&&qset.has(map.get(r.id))){const id=map.get(r.id);W()['mine:'+id]={src:'mine',id,flag:!!r.flag,miss:+r.miss||0,streak:+r.streak||0,t:+r.t||Date.now()}}
- impOpen=false;note=`${qs.length}問（分類・問題集 ${nodes.length}個、解説 ${exN}件、問題の図 ${qiN}件）を読み込みました。「自分の問題」に追加されています`;commit();
+ impOpen=false;note=`${qs.length}問（分類・問題集 ${nodes.length}個、解説 ${exN}件、問題の図 ${qiN}件）を読み込みました。「自分の問題」に追加されています`;accOpen={};commit();
 }
 // ---- 利用の数字 ----
 // 使う人ごとに stats/{uid} = {first:はじめて使った時刻, last:最後に使った時刻, q:問題の数} を残す（中身のデータは入れない）
@@ -1586,7 +1598,7 @@ async function doStats(){
 }
 function admHtml(){
  if(!isAdmin())return '';
- let h=`<div class="prof adm"><b>アプリ全体の数字</b><small>あなた（管理者）にだけ見えています。押した時点の数字をその場で数えます。</small>
+ let h=`<div class="adm"><small>押した時点の数字を、その場で数えます。</small>
   <div class="btns"><button type="button" class="pri" data-stats${adm==='loading'?' disabled':''}>${adm&&adm!=='err'&&adm!=='loading'?'数え直す':'数える'}</button></div>`;
  if(adm==='loading')h+='<p class="none">数えています…</p>';
  else if(adm==='err')h+='<p class="err">数えられませんでした。権限ルール（firestore.rules）に、あなたのユーザーIDが入っているか確認してください。</p>';
@@ -1609,13 +1621,17 @@ function accView(){
  h+=`<div class="prof"><b>アイコン</b><div class="btns"><button type="button" data-upicon>画像をアップロード</button><button type="button" data-noicon${ic?'':' disabled'}>アイコンを外す（頭文字にする）</button></div><input type="file" id="icFile" accept="image/*" hidden>
   <small>または、用意した画像から選べます：</small><div class="presets">${PRESETS.map((_,i)=>`<button type="button" data-preset="${i}" aria-pressed="${ic==='preset:'+i}" aria-label="用意した画像 ${i+1}">${avatar('preset:'+i,'',52)}</button>`).join('')}</div>
   <small>アップロードした画像は、自動で小さな正方形に縮めて保存します。</small></div>`;
- h+=`<div class="prof"><b>データの書き出し・読み込み</b><small>自分の問題（分類・問題集・問題・解説・苦手リスト）を文字のかたまりにして書き出し、別の場所（デモ版から本番、など）に読み込めます。読み込んだ分は、今ある問題に足されます（上書きはしません）。</small>
-  <div class="btns"><button type="button" data-exp>書き出す</button><button type="button" data-impopen>読み込む</button></div>
-  ${expText!==null?`<label>書き出したデータ（全部コピーして、読み込む側に貼り付けてください）<textarea id="expOut" readonly spellcheck="false" style="min-height:120px;font-size:13px;border:2px solid var(--ink);border-radius:10px;padding:8px;background:var(--bg)">${esc(expText)}</textarea></label><div class="btns"><button type="button" class="pri" data-expcopy>コピー</button></div>`:''}
-  ${impOpen?`<label>読み込むデータを貼り付け<textarea id="impIn" spellcheck="false" style="min-height:120px;font-size:13px;border:2px solid var(--ink);border-radius:10px;padding:8px;background:var(--bg)" placeholder="書き出したデータをここに貼り付け"></textarea></label><div class="btns"><button type="button" class="pri" data-impgo>読み込む</button><button type="button" data-x="imp">やめる</button></div>`:''}
- </div>`;
- h+=admHtml();
- h+=`<p class="desc" style="border:0;padding:0">ログイン中：${esc((user&&user.email)||'')}<br><small>あなたのユーザーID：<code>${esc(user?user.uid:'')}</code> <button type="button" class="mini" data-copyuid>コピー</button></small></p>`;
+ // めったに使わない欄は、ふだんは閉じておく（アカウント設定を離れると閉じる）
+ const sec=(id,title,sub,body)=>`<details class="accsec" id="${id}"${accOpen[id]?' open':''}><summary><b>${title}</b><small>${sub}</small></summary><div class="accin">${body}</div></details>`;
+ h+=sec('secData','データをファイルに保存・ファイルから読み込む','手元に控えを残す、別のアカウントに移す、友だちに渡す',
+  `<p>自分の問題（分類・問題集・問題・解説・図・苦手リスト）を、1つのファイルにまとめて保存できます。次のようなときに使います。</p>
+  <ul><li>念のため、自分のパソコンやスマホにも控えを残しておきたいとき</li><li>別のアカウント（Google でログインしたアカウントと、メールアドレスで作ったアカウントなど）に、問題を移したいとき</li><li>公開せずに、友だちに問題集を渡したいとき（ファイルを送って、相手に読み込んでもらう）</li></ul>
+  <p>ファイルから読み込んだ問題は、今ある問題に足されます。今ある問題が上書きされたり、消えたりはしません。</p>
+  <div class="btns"><button type="button" class="pri" data-exp>ファイルに保存</button><button type="button" data-impfile>ファイルから読み込む</button></div><input type="file" id="impFile" accept=".json,application/json" hidden>`);
+ h+=sec('secBk','バックアップから戻す','消してしまった問題などを、前の日の状態に戻す',
+  `<p>毎日、その日はじめて保存する直前の状態が、自動で残っています（新しい順に30日分）。分類や問題集をまちがえて消してしまったときなどに使います。</p><p>戻すと、今の問題はすべて、選んだ日の状態に置き換わります。その日より後に作った問題は消えるので、心配なときは先に「データをファイルに保存」で控えを取ってください。</p>${bkHtml()}`);
+ if(isAdmin())h+=sec('secAdm','アプリ全体の数字','管理者だけに見えています',admHtml());
+ h+=`<p class="desc" style="border:0;padding:0">ログイン中：${esc((user&&user.email)||'')}${isAdmin()||!ADMIN_UID?`<br><small>あなたのユーザーID：<code>${esc(user?user.uid:'')}</code> <button type="button" class="mini" data-copyuid>コピー</button></small>`:''}</p>`;
  return h;
 }
 async function setIcon(icon){
@@ -1698,7 +1714,7 @@ function pubView(){
 // ---- クリック ----
 $('libTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(tab===b.dataset.tab){if(tab==='mine'){cwd=null;openF=null;mk=ren=del=pubAsk=editQ=null}if(tab==='pub'){pv=null;pc=null}}tab=b.dataset.tab;note='';folAsk=null;rmAsk=null;layout();if(tab==='pub'&&!pv&&!pc&&(pubList===null||pubList==='err'))loadPubList();if(tab==='fol'&&folState!=='ok')loadFollows();drawEx()});
 $('ex').addEventListener('input',e=>{if(e.target.id==='pq'){pq=e.target.value;drawPList()}if(e.target.id==='mq'){mq=e.target.value;drawMRes()}});
-$('ex').addEventListener('toggle',e=>{if(e.target.id!=='bkD')return;bkOpen=e.target.open;if(bkOpen&&bk===null)loadBackups()},true);
+$('ex').addEventListener('toggle',e=>{if(!e.target.classList||!e.target.classList.contains('accsec'))return;accOpen[e.target.id]=e.target.open;if(e.target.id==='secBk'&&e.target.open&&bk===null)loadBackups()},true);
 $('ex').addEventListener('input',e=>{if(e.target.id==='apIn'){aiDraft=e.target.value;const dirty=aiDraft!==apSaved(),st=$('apSt');if(st){st.textContent=apStatus();st.classList.toggle('dirty',dirty)}const sv=$('apBox').querySelector('[data-apsave]');if(sv)sv.disabled=!dirty;const rs=$('apBox').querySelector('[data-apreset]');if(rs)rs.disabled=!(db.aiP||dirty);grow(e.target)}
  if(e.target.id==='bulkIn')bulkText=e.target.value;if(e.target.id==='qIn')qPrev();if(e.target.id==='cIn'&&e.target.value.trim()){const p=$('srcPick');if(p)p.classList.remove('ask')}});
 function qPrev(){const t=$('qIn'),el=$('qPrev');if(!t||!el)return;const on=/《[^《》\n]+》/.test(t.value);el.hidden=!on;if(on)el.innerHTML='<span>表示：</span>'+rb(t.value)}
@@ -1715,6 +1731,7 @@ $('ex').addEventListener('change',async e=>{
   if(d.pflag){const x=Q(pv.st,d.pflag);if(x){const r=recOf(x,pv.id);if(!!(r&&r.flag)!==e.target.checked)toggleFlag({...x,_title:pv.title},pv.id)}drawEx();return}
  }if(e.target.id==='icFile'){const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=await shrinkIcon(f);await setIcon(d)}catch(err){console.error(err);note='この画像は使えませんでした。別の画像を選んでください';drawEx()}return}if(e.target.id==='bulkAll'&&bulkRows){for(const x of bulkRows.ok)x.on=e.target.checked;for(const c of $('ex').querySelectorAll('[data-bsel]')){c.checked=e.target.checked;c.closest('tr').classList.toggle('off',!c.checked)}bulkSync();return}
   if(e.target.dataset&&e.target.dataset.bsel!==undefined&&bulkRows){const x=bulkRows.ok[+e.target.dataset.bsel];if(x){x.on=e.target.checked;e.target.closest('tr').classList.toggle('off',!x.on);bulkSync()}return}
+  if(e.target.id==='impFile'){const f=e.target.files[0];e.target.value='';if(!f)return;try{doImport(await f.text())}catch(err){console.error(err);note='このファイルは読み込めませんでした';drawEx()}return}
   if(e.target.id==='qimgFile'){const f=e.target.files[0];e.target.value='';if(!f||!/^image\//.test(f.type))return;try{qImgEdit=await shrinkImage(f);qImgDirty=true;drawQimgF();askSrc()}catch(err){console.error(err);say('この図は読み込めませんでした',true)}return}
   if(e.target.id==='bulkFile'){const f=e.target.files[0];e.target.value='';if(!f)return;bulkOpen=true;
   try{const r=await readBulkFile(f);bulkText=typeof r==='string'?r.replace(/\r\n?/g,'\n'):tableToText(r);$('bulkIn').value=bulkText;grow($('bulkIn'));
@@ -1755,9 +1772,7 @@ $('ex').addEventListener('click',async e=>{
  if('exp' in d){doExport();return}
  if('stats' in d){doStats();return}
  if('copyuid' in d){try{await navigator.clipboard.writeText(user.uid);b.textContent='コピーしました';setTimeout(()=>{if(b.isConnected)b.textContent='コピー'},2000)}catch(err){}return}
- if('expcopy' in d){const t=$('expOut');try{await navigator.clipboard.writeText(t.value);note='コピーしました。読み込む側の「読み込む」に貼り付けてください'}catch(err){t.focus();t.select();note='自動でコピーできませんでした。選択された文字を command＋C（Ctrl＋C）でコピーしてください'}drawEx();if(!note.startsWith('コピーしました')){const t2=$('expOut');t2.focus();t2.select()}return}
- if('impopen' in d){impOpen=true;expText=null;drawEx();$('impIn').focus();return}
- if('impgo' in d){doImport($('impIn').value);return}
+ if('impfile' in d){$('impFile').click();return}
  if('noicon' in d){setIcon('');return}
  if(d.preset){setIcon('preset:'+d.preset);return}
  if(d.openq){const f=refs(db,d.openq)[0];if(!f)return;openF=f.id;editQ=null;hlQ=d.openq;mk=ren=del=pubAsk=null;note='';say('');drawEx();return}
