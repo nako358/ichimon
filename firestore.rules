@@ -2,6 +2,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // 管理者（アプリ全体の数字を見られる人）。'' の中に、自分のユーザーID（アプリのアカウント設定に出ます）を書く
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'buHT7cpAZgaU6N6UbWUh5USRWyD2';
+    }
+
     // 自分の問題：users/{userId}（とその下の backups）は、ログインしている本人だけが読み書きできる
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
@@ -64,6 +69,19 @@ service cloud.firestore {
       // 外せるのは、フォローした本人（フォロー解除）と、フォローされた本人（フォロワーから外す）
       allow delete: if request.auth != null
                     && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    // 利用の数字：stats/{uid} = {first, last, q}。書けるのは本人だけ（first は最初の1回のあと変えられない）
+    // まとめて読めるのは管理者だけ（数字の画面）。中身のデータは入っていない
+    match /stats/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['first', 'last', 'q'])
+                    && request.resource.data.q is int;
+      allow update: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['first', 'last', 'q'])
+                    && request.resource.data.q is int
+                    && request.resource.data.first == resource.data.first;
     }
 
     // ここに書いていない場所は、すべて読み書き禁止

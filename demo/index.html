@@ -31,6 +31,8 @@ header{background:var(--redd);color:#fff;padding:24px 16px 120px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 6px;font-weight:900}
 header p{margin:0 0 14px;opacity:.92}
+.foot{text-align:center;padding:8px 16px 40px;font-size:14px}
+.foot a{color:var(--sub)}
 header button{border-color:#fff;color:#fff}
 header button[aria-pressed=true]{background:#fff;color:var(--redd)}
 .who{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
@@ -51,7 +53,7 @@ header button[aria-pressed=true]{background:#fff;color:var(--redd)}
    <div class="who" id="who" hidden><button type="button" id="bAcc" class="accb" aria-label="アカウント設定"><span id="whoAv"></span><span id="whoT"></span></button><button type="button" id="bOut">ログアウト</button></div>
    <div class="who" id="guestBar" hidden><span>ログインせずに見ています</span><button type="button" id="bToLogin">ログイン / 新規登録</button></div>
   </div>
-  <p>答えを打ち込んで Enter で判定します。</p>
+  <p class="lead">答えを打ち込んで Enter で判定します。ひらがなとカタカナ、全角と半角の違いや、答えの最後の「県」「市」などの有無は気にしなくて大丈夫です。</p>
   <p style="background:rgb(0 0 0/.18);border-radius:8px;padding:6px 10px;font-size:14px">デモ版：本物のサーバーにはつながっていません。アカウントや問題はこのブラウザの中だけに保存されます（好きなメールアドレスとパスワードで新規登録して試せます）。本番に移すときは、アカウント設定の「書き出す」を使ってください。</p>
   <div class="scope" id="scopeBox" hidden>出題範囲：<b id="scopeT"></b><button type="button" id="bAllScope" hidden>自分の問題すべてに戻す</button></div>
   <div class="chips" id="counts" hidden></div>
@@ -150,6 +152,7 @@ main{padding:0 16px calc(160px + env(safe-area-inset-bottom))}
   <div class="meta"><span id="pos"></span><span id="score"></span></div>
   <div class="bar"><i id="prog"></i></div>
   <p id="q"></p>
+  <div id="qimg" class="qimg" hidden></div>
   <form class="ans" id="f">
    <div id="inps" class="inps"></div>
    <button id="go" type="submit">判定</button>
@@ -163,6 +166,7 @@ main{padding:0 16px calc(160px + env(safe-area-inset-bottom))}
   <div id="exp"></div>
   <div class="tools after"><!-- 答えたあとにだけ、結果と解説の下に出すボタン -->
    <button type="button" id="bFix" hidden>打ち間違いなので正解にする</button>
+   <button type="button" id="bEdEx" hidden>この問題・解説を編集</button>
    <label id="bWeak" class="wkc" hidden><input type="checkbox" id="wkChk">苦手リストに入れる</label>
    <label id="bMem" class="wkc mem" hidden><input type="checkbox" id="memChk">覚えた（ふだんは出さない）</label>
   </div>
@@ -247,6 +251,7 @@ main{padding:0 16px calc(160px + env(safe-area-inset-bottom))}
 .add>label{display:grid;gap:4px;font-weight:700;font-size:15px}
 .add textarea{min-height:48px;font-size:16px;padding:10px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--bg)}
 .alab{font-weight:700;font-size:15px;margin-bottom:4px}
+.ahint{display:block;color:var(--sub);font-size:13px;line-height:1.6;margin:-2px 0 6px}
 #aWrap{display:grid;gap:8px}
 .arow{display:flex;gap:8px;align-items:flex-start}
 .arow .an{flex:none;width:28px;min-height:48px;display:grid;place-items:center;font-weight:900;color:var(--sub)}
@@ -261,7 +266,68 @@ main{padding:0 16px calc(160px + env(safe-area-inset-bottom))}
 .exb{margin-top:14px;border:2px solid var(--ai);border-radius:12px;padding:12px 16px;background:var(--card);color:var(--ink);font-size:17px}
 .exh{font-weight:900;color:var(--ai);font-size:14px;margin-bottom:4px}
 .exc{overflow-wrap:anywhere;line-height:1.7}
+.qimg{margin:4px 0 14px}
+.qimg img{display:block;max-width:100%;max-height:min(340px,42vh);width:auto;height:auto;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;background:#fff}
+.qimg.big img{max-height:none;cursor:zoom-out}
+.qil{color:var(--sub);font-size:14px}
+.qimgf{margin:6px 0 4px}
+.citef{display:block;font-size:15px;font-weight:700;margin:8px 0 4px}
+.citef input{display:block;width:100%;margin-top:4px;min-height:42px;padding:6px 10px;border:2px solid var(--ink);border-radius:10px;font:inherit;font-weight:400;font-size:15px;background:var(--bg);color:var(--ink)}
+.citef small{display:block;font-weight:400;color:var(--sub);font-size:12px;margin-top:2px}
+.srcpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 8px;font-size:13px;color:var(--sub)}
+.srcpick button{min-height:32px;padding:0 10px;font-size:13px;border-width:1px}
+.srcpick.ask{background:var(--hov);border-radius:10px;padding:8px 10px;color:var(--ink);font-weight:700;outline:2px solid var(--ink)}
+.cpi .srcpick{margin:0}
+.cite{color:var(--sub);font-size:13px;margin:8px 0 0}
+.qcite{display:block;color:var(--sub);font-size:12px;margin-top:4px}
+.backq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--hov);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.backq small{color:var(--sub);font-size:13px}
+.cpchk{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
+.cpchk ul{margin:6px 0 8px;padding-left:1.2em;line-height:1.7}
+.cpchk .warn{color:var(--ng)}
+.cpchk .scan{color:var(--sub)}
+.cpchk .note2{color:var(--ink)}
+.qil.hid{display:block;background:var(--hov);border:1px dashed var(--line);border-radius:8px;padding:14px;text-align:center}
+.admt{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+.admt th,.admt td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line)}
+.admt th{white-space:nowrap}
+.admt td:nth-child(2){white-space:nowrap}
+.admt td:last-child{color:var(--sub);font-size:13px}
+button.mini{min-height:28px;padding:0 10px;font-size:12px}
+.cpchk ul ul{list-style:disc}
+.cplist{display:grid;gap:6px;margin:8px 0 2px;color:var(--ink);max-height:360px;overflow:auto}
+.cpi{display:grid;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.cpq{font-weight:700;font-size:14px}
+.cpq small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+.cpin{display:flex;gap:6px;flex-wrap:wrap}
+.cpin input{flex:1 1 180px;min-height:36px;padding:4px 8px;border:1px solid var(--ink);border-radius:8px;font:inherit;font-size:14px;background:var(--card);color:var(--ink)}
+.cpin button{min-height:36px;padding:0 12px;font-size:14px}
+
+.cpchk label{display:flex;gap:8px;align-items:flex-start;font-weight:700;cursor:pointer}
+.cpchk label>input[type=checkbox]{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--ink)}
+.cpchk label:has(input:disabled){opacity:.6;cursor:wait}
+.qtools{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:4px 0 2px}
+.qtools button{min-height:34px;padding:0 12px;font-size:14px}
+.qtools small{color:var(--sub);font-size:12px}
+.qrprev{background:var(--hov);border-radius:8px;padding:6px 10px;font-size:16px;line-height:2.2;margin:4px 0}
+.qrprev span{color:var(--sub);font-size:12px;margin-right:6px}
+rt{font-size:.42em;font-weight:400;letter-spacing:.02em}
+#q rt{font-size:max(.38em,10px)}
+.ql rt,.btw rt,.exc rt{font-size:max(.5em,9px)}
+.qimgf .qprev{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-top:6px}
+.qimgf .qprev img{max-width:220px;max-height:160px;border-radius:8px;border:1px solid var(--line);background:#fff}
 .exc img{max-width:100%;height:auto;display:block;margin:8px 0;border-radius:6px}
+.exc img[data-w=s]{width:30%;min-width:80px}
+.exc img[data-w=m]{width:50%;min-width:120px}
+.exc img[data-w=l]{width:75%}
+.exed img{cursor:pointer}
+.exed img.imsel{outline:3px solid var(--ink);outline-offset:2px}
+.imgbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--hov);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:14px}
+.imgbar b{margin-right:4px}
+.imgbar button{min-height:36px;padding:0 12px;font-size:14px}
+.imgbar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.imgbar .del{margin-left:auto}
+.imgbar .auto{flex-basis:100%;color:var(--sub);font-size:12px}
 .exc font[size="1"],.exc font[size="2"]{font-size:.85em}.exc font[size="5"]{font-size:1.35em}.exc font[size="6"],.exc font[size="7"]{font-size:1.8em}
 .exc p,.exc div{margin:0}
 .exopen{min-height:40px;border-width:1px;font-weight:400;font-size:15px;justify-self:start}
@@ -304,7 +370,12 @@ details.bulk code{background:var(--line);padding:1px 6px;border-radius:4px}
 .apbox{background:var(--card);border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin-bottom:8px}
 .aphead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px}
 .apcopy{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:96px}
-.apbox pre{white-space:pre-wrap;font:inherit;font-size:13px;line-height:1.7;padding:10px 12px;margin:0;max-height:220px;overflow:auto}
+.apbox textarea{display:block;width:100%;box-sizing:border-box;border:0;resize:vertical;font:inherit;font-size:13px;line-height:1.7;padding:10px 12px;margin:0;min-height:220px;max-height:420px;background:var(--card);color:var(--ink)}
+.apbox textarea:focus{outline:2px solid var(--ink);outline-offset:-2px}
+.aphead small{font-weight:400;color:var(--sub);font-size:12px;margin-left:8px}
+.aphead small.dirty{color:var(--ng)}
+.apact{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-top:1px solid var(--line)}
+.apact button{min-height:36px;padding:0 12px;font-size:14px}
 .bai small{display:block;color:var(--sub);font-size:13px;line-height:1.6}
 #bulkD .bhint{display:block;color:var(--sub);font-size:13px;margin:4px 0 8px}
 .bprev{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
@@ -320,6 +391,7 @@ details.bulk code{background:var(--line);padding:1px 6px;border-radius:4px}
 .btw input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink);cursor:pointer;margin:2px 0 0}
 .btw tr.off td:not(:first-child){color:var(--sub);text-decoration:line-through;opacity:.55}
 .btw small{display:block;color:var(--sub);font-size:12px}
+.btw .bthumb{display:block;max-width:120px;max-height:80px;border-radius:6px;border:1px solid var(--line);margin-bottom:4px;background:#fff}
 #bulkIn{width:100%;min-height:140px;border:2px solid var(--ink);border-radius:12px;padding:12px;background:var(--bg);font-size:16px;margin-bottom:8px}
 .ql{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 .ql li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -384,6 +456,7 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
   <div id="ex"></div>
  </section>
 </main>
+<footer class="foot" id="foot" hidden><a id="fbLink" href="#" target="_blank" rel="noopener">ご意見・ご要望・不具合の報告はこちら</a></footer>
 
 <style>
 dialog{width:min(680px,calc(100% - 24px));max-height:88vh;border:2px solid var(--ink);border-radius:16px;padding:0;background:var(--card);color:var(--ink)}
@@ -429,7 +502,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
       data = { v:データの形の版, name:公開するときの名前, nodes:[...], qs:[...] }
       nodes の1つ = { id, t:'d'(分類)|'f'(問題集), n:名前, d:説明(なくてもよい), p:親の分類のid(いちばん上はnull),
                      q:[問題のid...](問題集だけ), pub:公開id(公開中のときだけ) }
-      qs の1つ   = { id, q:問題文, a:答え('/'で別解、'+'で完答), ord:true(完答を順番どおりにするときだけ), ex:true(解説があるときだけ) }
+      qs の1つ   = { id, q:問題文, a:答え('/'で別解、'+'で完答), ord:true(完答を順番どおりにするときだけ), c:出典(書いたときだけ), ex:true(解説があるときだけ) }
   - 解説は users/{uid}/ex/{問題id} = { html } に1問ずつ別に保存（大きくなりやすいので本体とは分ける）。
       公開中の分類・問題集に入っている解説は public/{公開id}/ex/{問題id} にコピーし、nodes の pubEx にコピー済みの問題idを記録する。
   - 毎日、その日最初の保存の前に users/{uid}/backups/{日付} に、読み込んだ時点のデータを残す。
@@ -437,6 +510,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
   - フォローは follows/{フォローする人のuid}_{される人のuid} = {from,to,fromName,toName,at}。読めるのはその2人だけ。
       db.weak は「苦手・間違えた問題」の記録（本人にしか見えない）。キーは '出どころ:問題id'（出どころは 'mine' か公開id）。
         {src,id,flag:苦手リストに入っている,miss:間違えた回数,streak:続けて正解した回数,t:時刻, 公開の問題なら q,a,ord,ex,title の控え}
+      db.trash は、消した問題の解説・図を30日後に消すための「ごみ箱」[{id,t}]。db.trashInit は前の版の分を一度探したかの印。
       db.saved は「保存した問題集」（公開問題集のブックマーク。本人にしか見えない）。
       表示名とアイコンは profiles/{uid} = {name, icon}（だれでも読める・本人だけ書ける）。db.name にも同じ表示名を持つ。
       db.name は「表示名」（公開した問題集の作成者名と、フォローした相手のフォロワー一覧に出る名前）。
@@ -445,13 +519,35 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 */
 import {initializeApp} from './mock/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,GoogleAuthProvider,signInWithPopup,sendPasswordResetEmail} from './mock/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,query,where,orderBy,limit,getDocs,serverTimestamp} from './mock/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,query,where,orderBy,limit,getDocs,getCountFromServer,serverTimestamp} from './mock/firebase-firestore.js';
 import {firebaseConfig} from './firebase-config.js';
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.es.mjs';
+// 意見を受け取る窓口（Googleフォームなど）のURL。'' のままならリンクは表示しない
+// 管理者（アプリ全体の数字を見られる人）のユーザーID。firestore.rules の isAdmin() にも同じ ID を書く。'' のままなら誰も見られない
+const ADMIN_UID='buHT7cpAZgaU6N6UbWUh5USRWyD2';
+const FEEDBACK_URL='https://forms.gle/Uz8yhaNkfAYmDweg6';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
 {
 const $=id=>document.getElementById(id);
+const isAdmin=()=>!!user; // デモ版では、ログインした人はだれでも数字の画面を見られる
+if(/^https:\/\//.test(FEEDBACK_URL)){$('fbLink').href=FEEDBACK_URL;$('foot').hidden=false}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// ふりがな：問題文の「｜漢字《かんじ》」や「漢字《かんじ》」を、漢字の上に読みを小さく出す形（ruby）で表示する
+// ｜がないときは、《》のすぐ前に続く漢字にふりがなを付ける
+const rb=t=>esc(t).replace(/[｜|]([^｜|《》\n]{1,30})《([^《》\n]{1,30})》/g,'<ruby>$1<rt>$2</rt></ruby>').replace(/([\u3400-\u9FFF\uF900-\uFAFF々〆ヵヶ]+)《([^《》\n]{1,30})》/g,'<ruby>$1<rt>$2</rt></ruby>');
+// 解説（HTML）のふりがな：文字の部分だけを見て、《》の書き方を ruby に直す（表示するときだけ。保存は《》のまま）
+const RBX=/[｜|]([^｜|《》\n]{1,30})《([^《》\n]{1,30})》|([\u3400-\u9FFF\uF900-\uFAFF々〆ヵヶ]+)《([^《》\n]{1,30})》/g;
+function rbHtml(html){
+ if(!html||!/《/.test(html))return html;
+ const t=document.createElement('template');t.innerHTML=html;
+ const w=document.createTreeWalker(t.content,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
+ for(const n of ns){const v=n.nodeValue;if(!/《/.test(v)||n.parentElement&&n.parentElement.closest('ruby'))continue;
+  const fr=document.createDocumentFragment();let last=0;RBX.lastIndex=0;let m;
+  while((m=RBX.exec(v))){fr.append(v.slice(last,m.index));const r=document.createElement('ruby');r.append(m[1]||m[3]);const rt=document.createElement('rt');rt.textContent=m[2]||m[4];r.append(rt);fr.append(r);last=RBX.lastIndex}
+  if(last){fr.append(v.slice(last));n.replaceWith(fr)}}
+ return t.innerHTML;
+}
+const plainQ=t=>String(t).replace(/[｜|]([^｜|《》\n]{1,30})《[^《》\n]{1,30}》/g,'$1').replace(/《[^《》\n]{1,30}》/g,'');
 
 // ---- 正誤判定 ----
 const SUF=['の戦い','のたたかい','天文台','山脈','さんみゃく','半島','はんとう','砂漠','さばく','山地','さんち','条約','じょうやく','海里','かいり','市','し','県','けん','島','じま','とう','川','がわ'];
@@ -485,18 +581,31 @@ const KB=t=>`<span class="kb ${t}">${KIND[t]}</span>`;
 const EXCOLORS=[['#d62828','赤'],['#1d4ed8','青'],['#15803d','緑'],['#c2410c','オレンジ'],['#7c3aed','紫']];
 const EX_MAX=900*1024; // 1つの解説の上限（Firestore の1ドキュメント約1MBに収まるように）
 DOMPurify.addHook('afterSanitizeAttributes',n=>{
- if(n.nodeName==='IMG'){const src=n.getAttribute('src')||'';if(!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(src))n.remove();else n.setAttribute('alt',n.getAttribute('alt')||'図')}
+ if(n.nodeName==='IMG'){const src=n.getAttribute('src')||'';if(!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(src))n.remove();else{n.setAttribute('alt',n.getAttribute('alt')||'図');if(n.hasAttribute('data-w')&&!/^[sml]$/.test(n.getAttribute('data-w')))n.removeAttribute('data-w')}}
+ else if(n.hasAttribute&&n.hasAttribute('data-w'))n.removeAttribute('data-w');
  if(n.nodeName==='FONT'){const c=n.getAttribute('color'),z=n.getAttribute('size');if(c&&!/^#[0-9a-fA-F]{3,8}$|^[a-z]+$/.test(c))n.removeAttribute('color');if(z&&!/^[1-7]$/.test(z))n.removeAttribute('size')}
 });
-const clean=html=>DOMPurify.sanitize(html||'',{ALLOWED_TAGS:['b','strong','u','i','em','font','br','div','p','span','img','ul','ol','li'],ALLOWED_ATTR:['color','size','src','alt']});
+const clean=html=>DOMPurify.sanitize(html||'',{ALLOWED_TAGS:['b','strong','u','i','em','font','br','div','p','span','img','ul','ol','li'],ALLOWED_ATTR:['color','size','src','alt','data-w']});
 const isEmptyEx=html=>{const t=document.createElement('template');t.innerHTML=html;return !t.content.textContent.trim()&&!t.content.querySelector('img')};
 const exCache=new Map(); // 'mine:問題id' か '公開id:問題id' → html（見つからなければ null）
 let pexOpen=new Set();
-async function getEx(src,qid){
- const k=src+':'+qid;if(exCache.has(k))return exCache.get(k);
+// 解説と「問題の図」は、同じドキュメント users/{uid}/ex/{問題id} = { html, qimg } に入れる（問題本体を軽く保つため）
+// 問題に図があるときは qs の問題に qi:true、解説があるときは ex:true を付ける
+const qiCache=new Map(); // キーは exCache と同じ → 問題の図の data URL（なければ null）
+const okImg=s=>typeof s==='string'&&/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(s);
+const DOC_MAX=1000000; // 1つのドキュメント（解説＋問題の図）の上限（Firestore の約1MB）
+async function getExDoc(src,qid){
+ const k=src+':'+qid;if(exCache.has(k)&&qiCache.has(k))return {html:exCache.get(k),qimg:qiCache.get(k)};
  const ref=src==='mine'?doc(fs,'users',user.uid,'ex',qid):doc(fs,'public',src,'ex',qid);
- const s=await getDoc(ref);const h=s.exists()?clean(s.data().html):null;exCache.set(k,h);return h;
+ const s=await getDoc(ref),d=s.exists()?s.data():{};
+ const h=d.html?clean(d.html):null,qi=okImg(d.qimg)?d.qimg:null;exCache.set(k,h);qiCache.set(k,qi);return {html:h,qimg:qi};
 }
+async function getEx(src,qid){const k=src+':'+qid;if(exCache.has(k))return exCache.get(k);return (await getExDoc(src,qid)).html}
+async function getQi(src,qid){const k=src+':'+qid;if(qiCache.has(k))return qiCache.get(k);return (await getExDoc(src,qid)).qimg}
+// 図の形から、解説に入れるときのおすすめの大きさを決める（あとで小・中・大は自由に変えられる）
+// 横長（地図・年表など）は大、正方形に近いものは中、縦長や小さい図は小
+const dimsOf=d=>new Promise(ok=>{const im=new Image();im.onload=()=>ok({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>ok(null);im.src=d});
+const autoW=z=>{if(!z||!z.w||!z.h)return 'm';const r=z.w/z.h;if(z.w<320||r<0.85)return 's';if(r>=1.6)return 'l';return 'm'};
 // 画像を縮めて data URL にする（長い辺を最大 900px、webp か jpeg）
 async function shrinkImage(file){
  const url=URL.createObjectURL(file);
@@ -542,6 +651,10 @@ const subtree=(st,id)=>{
  const ids=new Set(ns.flatMap(x=>x.q||[]));
  return {v:DV,nodes:ns,qs:st.qs.filter(q=>ids.has(q.id)).map(q=>({...q}))};
 };
+// 公開用：出典が「自分用のみ」の問題は、図を公開側に入れない（hid：問題文の図を隠した、exh：解説の図を隠した）
+const HIDTXT='［この図は作成者だけが見られます（著作権のため）］';
+const pubTree=(st,id)=>{const t=subtree(st,id);t.qs=t.qs.map(q=>{if(!isPrivSrc(q.c))return q;const c={...q};if(c.qi){c.hid=1;delete c.qi}if(c.exi)c.exh=1;return c});return t};
+const pubExBody=(x,d)=>{const priv=isPrivSrc(x&&x.c);return {html:priv?String(d.html||'').replace(/<img\b[^>]*>/gi,`<p>${HIDTXT}</p>`):(d.html||''),qimg:priv?'':(d.qimg||''),updatedAt:serverTimestamp()}};
 
 // ---- 状態 ----
 let db={v:DV,nodes:[],qs:[]},user=null,loaded=false,authReady=false,guest=true; // guest：ログインしていない人も、最初から「みんなの問題」を見て解ける
@@ -631,7 +744,7 @@ function weakRec(x,make,src){
  const k=wkey(src,x.id),w=W();
  if(!w[k]&&make)w[k]={src,id:x.id,flag:false,miss:0,streak:0,t:Date.now()};
  const r=w[k];
- if(r&&src!=='mine'){r.q=x.q;r.a=x.a;if(x.ord)r.ord=true;else delete r.ord;if(x.ex)r.ex=true;else delete r.ex;if(!r.title)r.title=x._title||(pv&&pv.id===src?pv.title:'')}
+ if(r&&src!=='mine'){r.q=x.q;r.a=x.a;if(x.ord)r.ord=true;else delete r.ord;if(x.ex)r.ex=true;else delete r.ex;if(x.qi)r.qi=true;else delete r.qi;if(x.c)r.c=x.c;else delete r.c;if(x.hid)r.hid=1;else delete r.hid;if(!r.title)r.title=x._title||(pv&&pv.id===src?pv.title:'')}
  return r;
 }
 const cleanRec=r=>{if(r&&!r.flag&&!r.miss&&!r.mem)delete W()[wkey(r.src,r.id)]};
@@ -655,7 +768,7 @@ function weakItems(kind){
   if(kind==='flag'&&!r.flag)continue;if(kind==='miss'&&!r.miss)continue;
   let x;
   if(r.src==='mine'){const q=Q(db,r.id);if(!q||!refs(db,r.id).length)continue;x={...q,_src:'mine'}}
-  else{if(!r.q||!r.a)continue;x={id:r.id,q:r.q,a:r.a,ord:!!r.ord,ex:!!r.ex,_src:r.src,_title:r.title||''}}
+  else{if(!r.q||!r.a)continue;x={id:r.id,q:r.q,a:r.a,ord:!!r.ord,ex:!!r.ex,qi:!!r.qi,hid:r.hid?1:0,c:r.c||'',_src:r.src,_title:r.title||''}}
   x._key=k;x._t=r.t||0;out.push(x);
  }
  return out.sort((a,b)=>b._t-a._t);
@@ -664,7 +777,7 @@ const weakCounts=()=>{let f=0,m=0;for(const r of Object.values(W())){if(r.flag)f
 const srcLabel=x=>{if(x._src&&x._src!=='mine')return 'みんなの問題'+(x._title?' › '+x._title:'');const f=refs(db,x.id)[0];return f?pathTxt(db,f.id):''};
 const wkBox=(attr,val,on)=>`<label class="wkc sm"><input type="checkbox" ${attr}="${esc(val)}"${on?' checked':''}>苦手リスト</label>`;
 const memBox=(attr,val,on)=>`<label class="wkc sm mem"><input type="checkbox" ${attr}="${esc(val)}"${on?' checked':''}>覚えた</label>`;
-function drawWeakBtn(){const b=$('bWeak'),m=$('bMem');if(!canWeak()||!cur||phase!=='done'){b.hidden=m.hidden=true;return}b.hidden=m.hidden=false;const r=recOf(cur);$('wkChk').checked=!!(r&&r.flag);$('memChk').checked=!!(r&&r.mem)}
+function drawWeakBtn(){$('bEdEx').hidden=!(user&&loaded&&cur&&phase==='done'&&srcOf(cur)==='mine'&&Q(db,cur.id)&&refs(db,cur.id).length);const b=$('bWeak'),m=$('bMem');if(!canWeak()||!cur||phase!=='done'){b.hidden=m.hidden=true;return}b.hidden=m.hidden=false;const r=recOf(cur);$('wkChk').checked=!!(r&&r.flag);$('memChk').checked=!!(r&&r.mem)}
 // 一覧に表示されている順（分類の中は、分類→問題集の順。問題集の中は並べた順）に問題を集める
 const orderedQids=(st,id)=>{const n=node(st,id);if(n&&n.t==='f')return n.q.slice();const out=[],seen=new Set();for(const [x] of tree(st,id,0,[]))if(x.t==='f')for(const q of x.q)if(!seen.has(q)){seen.add(q);out.push(q)}return out};
 const poolAll=()=>{if(scope&&scope.st==='weak')return weakItems(scope.kind);const st=scopeSt();return st?orderedQids(st,scope.id).map(id=>Q(st,id)).filter(Boolean):[]};
@@ -717,7 +830,7 @@ function show(){
  $('pos').textContent=`${scope&&scope.st==='weak'?srcLabel(cur):f?pathTxt(st,f.id):''}　${i+1} / ${deck.length}`;
  $('score').textContent=`正解 ${log.filter(x=>x.ok).length}`;
  $('prog').style.width=(i/deck.length*100)+'%';
- $('q').textContent=cur.q;$('hint').textContent='';
+ $('q').innerHTML=rb(cur.q);drawQimg(cur);$('hint').textContent='';
  const ps=parts(cur.a),m=ps.length>1;
  $('inps').innerHTML=(m?`<p class="multi">答えを${ps.length}つ入力（${cur.ord?'順番どおり':'順不同'}・すべて正解で正解）</p>`:'')+ps.map((_,k)=>(m&&cur.ord?`<div class="il">${k+1}番目</div>`:'')+`<textarea class="grow" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${m&&cur.ord?(k+1)+'番目の答えを入力':'答えを入力'}" aria-label="${m&&cur.ord?(k+1)+'番目の答え':'答え'}"></textarea>`).join('');
  $('res').className='';$('res').innerHTML='';$('exp').innerHTML='';$('bFix').hidden=true;drawWeakBtn();$('bHint').hidden=false;$('bSkip').hidden=false;$('go').textContent='判定';
@@ -742,12 +855,24 @@ function answer(skip){
  $('prog').style.width=((i+1)/deck.length*100)+'%';
  $('go').focus();
 }
+const srcOf=x=>x._src?x._src:scope&&scope.st!=='mine'?scope.pid:'mine';
+function drawQimg(x){
+ const box=$('qimg');
+ if(x.hid&&!x.qi){box.hidden=false;box.innerHTML=`<span class="qil hid">${HIDTXT}</span>`;return}
+ if(!x.qi||(srcOf(x)==='mine'&&!user)){box.hidden=true;box.innerHTML='';return}
+ box.hidden=false;box.innerHTML='<span class="qil">図を読み込み中…</span>';
+ getQi(srcOf(x),x.id).then(d=>{if(cur!==x)return;box.innerHTML=d?`<img src="${d}" alt="問題の図" title="クリックで拡大／縮小">${x.c?`<small class="qcite">出典：${esc(x.c)}</small>`:''}`:'<span class="qil">図が見つかりませんでした</span>'})
+  .catch(e=>{console.error(e);if(cur===x)box.innerHTML='<span class="qil">図を読み込めませんでした</span>'});
+}
+$('qimg').addEventListener('click',e=>{if(e.target.tagName==='IMG')$('qimg').classList.toggle('big')});
+// 出典（問題の図や、問題のもとにした資料）
+const citeHtml=x=>x&&x.c?`<p class="cite">出典：${esc(x.c)}</p>`:'';
 async function showEx(x){
- if(!x.ex){$('exp').innerHTML='';return}
+ if(!x.ex){$('exp').innerHTML=citeHtml(x);return}
  const src=x._src?x._src:scope&&scope.st!=='mine'?scope.pid:'mine';
- if(src==='mine'&&!user){$('exp').innerHTML='';return}
- $('exp').innerHTML='<div class="exb"><div class="exh">解説</div><div class="exc">読み込み中…</div></div>';
- try{const h=await getEx(src,x.id);if(cur!==x||phase!=='done')return;$('exp').querySelector('.exc').innerHTML=h??'解説が見つかりませんでした'}
+ if(src==='mine'&&!user){$('exp').innerHTML=citeHtml(x);return}
+ $('exp').innerHTML='<div class="exb"><div class="exh">解説</div><div class="exc">読み込み中…</div></div>'+citeHtml(x);
+ try{const h=await getEx(src,x.id);if(cur!==x||phase!=='done')return;$('exp').querySelector('.exc').innerHTML=h!=null?rbHtml(h):'解説が見つかりませんでした'}
  catch(e){console.error(e);if(cur===x)$('exp').querySelector('.exc').textContent='解説を読み込めませんでした'}
 }
 function next(){i++;if(i<deck.length){show();focusInp()}else finish()}
@@ -760,7 +885,7 @@ function finish(){
  $('bRetry').hidden=ok===log.length;
  if(sq){const rest=seqTotal-seqNext;$('bAgain').textContent=rest>0?`次の${Math.min(count,rest)}問へ（${seqNext+1}〜${seqNext+Math.min(count,rest)}問目）`:`最初から（1〜${Math.min(count,seqTotal)}問目）`;$('bFirst').hidden=!(rest>0&&seqFrom>0)}
  else{$('bAgain').textContent=count&&seqTotal>count?`次の${count}問へ（新しく出題）`:'もう一度（新しく出題）';$('bFirst').hidden=true}
- $('log').innerHTML=log.map(x=>`<li><span class="m ${x.ok?'o':'x'}">${x.ok?'○':'×'}</span><div>${esc(x.it.q)}<small>答え：${esc(showA(x.it.a,x.it.ord))}${x.ok?'':'　／　あなた：'+esc(x.u||'—')}</small></div></li>`).join('');
+ $('log').innerHTML=log.map(x=>`<li><span class="m ${x.ok?'o':'x'}">${x.ok?'○':'×'}</span><div>${rb(x.it.q)}<small>答え：${esc(showA(x.it.a,x.it.ord))}${x.ok?'':'　／　あなた：'+esc(x.u||'—')}</small></div></li>`).join('');
  $('bRetry').focus();
 }
 const grow=el=>{el.style.height='auto';el.style.height=el.scrollHeight+4+'px'};
@@ -772,6 +897,31 @@ $('bSkip').addEventListener('click',()=>answer(true));
 $('memChk').addEventListener('change',()=>{if(!cur||!canWeak())return;setMem(cur,$('memChk').checked);drawWeakBtn();drawScope();if(tab==='rev'||(tab==='mine'&&openF)||(tab==='pub'&&pv))drawEx()});
 $('wkChk').addEventListener('change',()=>{if(!cur||!canWeak())return;toggleFlag(cur);drawWeakBtn();if(tab==='rev'||(tab==='mine'&&openF)){const ul=$('ex').querySelector('.ql'),f=node(db,openF);if(tab==='mine'&&ul&&f)ul.innerHTML=qlBody(f);else drawEx()}});
 $('bHint').addEventListener('click',()=>{const ps=parts(cur.a);$('hint').textContent='ヒント：'+ps.map((p,k)=>{const a=[...first(p)];return (ps.length>1&&cur.ord?`${k+1}番目は`:'')+`「${a[0]}」から始まる ${a.length} 文字`}).join('、');focusInp()});
+// 出題中の問題を、その場で編集する（解説も）。編集が終わったら「← 出題に戻る」で元の画面に戻れる（ブラウザの「戻る」でも戻れる）
+let retCtx=null;
+function editFromQuiz(){
+ if(!cur||!user)return;const x=Q(db,cur.id);if(!x)return;
+ const st=scopeSt(),f=(st===db&&scope&&scope.id&&refs(db,x.id).find(n=>n.id===scope.id||isUnder(db,n.id,scope.id)))||refs(db,x.id)[0];if(!f)return;
+ retCtx={hash:location.hash||curHash(),file:f.id,qid:x.id};
+ tab='mine';openF=f.id;cwd=f.p;mk=ren=del=pubAsk=null;editQ=null;note='';say('');layout();drawScope();drawEx();
+ const b=$('ex').querySelector(`[data-ed="${x.id}"]`);if(b)b.click();
+ if($('exBox')&&$('exBox').hidden){$('exBox').hidden=false;$('exOpen').hidden=true;exSize()}
+ const form=$('addF');if(form)setTimeout(()=>form.scrollIntoView({behavior:'smooth',block:'start'}),30);
+}
+// 編集した内容を出題中の画面に反映する
+function refreshCur(){
+ if(!cur)return;const x=cur._src==='mine'||!cur._src?Q(db,cur.id):null;
+ if(x&&x!==cur){cur.q=x.q;cur.a=x.a;if(x.ord)cur.ord=true;else delete cur.ord;if(x.ex)cur.ex=true;else delete cur.ex;if(x.qi)cur.qi=true;else delete cur.qi;if(x.c)cur.c=x.c;else delete cur.c}
+ $('q').innerHTML=rb(cur.q);drawQimg(cur);if(phase==='done')showEx(cur);
+}
+function backToQuiz(){
+ const c=retCtx;retCtx=null;editQ=null;if(!c)return;
+ if(location.hash==='#m-'+c.file&&c.hash!==location.hash){history.back()}
+ else if(c.hash&&c.hash!==location.hash){location.hash=c.hash}
+ else drawEx();
+ refreshCur();window.scrollTo({top:0,behavior:'smooth'});
+}
+$('bEdEx').addEventListener('click',editFromQuiz);
 $('bFix').addEventListener('click',()=>{log[log.length-1].ok=true;if(canWeak()){const r=recOf(cur);if(r){r.miss=Math.max(0,(r.miss||0)-1);r.streak=(r.streak||0)+1;cleanRec(r);save()}drawWeakBtn()}$('res').className='on ok';$('res').firstChild.textContent='⭕ 正解にしました';$('bFix').hidden=true;$('score').textContent=`正解 ${log.filter(x=>x.ok).length}`;$('go').focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&phase==='done'&&!$('play').hidden&&!$('dlg').open&&!$('mdlg').open&&!/TEXTAREA|INPUT|SELECT|BUTTON/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable){e.preventDefault();next()}});
 $('bRetry').addEventListener('click',()=>{start(arrange(log.filter(x=>!x.ok).map(x=>x.it)));focusInp()});
@@ -801,7 +951,7 @@ async function flush(){
   if(loadedJson&&backupDay!==today()){const ref=doc(fs,'users',u.uid,'backups',today());const s=await getDoc(ref);if(!s.exists())await setDoc(ref,{data:loadedJson,at:serverTimestamp()});backupDay=today()}
   await setDoc(doc(fs,'users',u.uid),{data,v:DV,updatedAt:serverTimestamp()});
   for(const n of db.nodes.filter(n=>n.pub)){
-   const body=JSON.stringify(subtree(db,n.id)),key=n.n+'\n'+(n.d||'')+'\n'+pubName()+'\n'+body;
+   const body=JSON.stringify(pubTree(db,n.id)),key=n.n+'\n'+(n.d||'')+'\n'+pubName()+'\n'+body;
    if(lastPub[n.pub]===key)continue;
    await setDoc(doc(fs,'public',n.pub),{owner:u.uid,ownerName:pubName(),title:n.n,desc:n.d||'',kind:n.t,count:qidsUnder(db,n.id).length,data:body,v:DV,updatedAt:serverTimestamp()});
    lastPub[n.pub]=key;
@@ -809,14 +959,17 @@ async function flush(){
   // 公開中の分類・問題集に入っている解説を、公開側にもコピー（足りないものを足し、いらないものを消す）
   let exChanged=false;
   for(const n of db.nodes.filter(n=>n.pub)){
-   const want=qidsUnder(db,n.id).filter(id=>{const x=Q(db,id);return x&&x.ex}),have=n.pubEx||[];
-   const add=want.filter(x=>!have.includes(x)),rm=have.filter(x=>!want.includes(x));
-   for(const id of add){const s=await getDoc(doc(fs,'users',u.uid,'ex',id));if(s.exists())await setDoc(doc(fs,'public',n.pub,'ex',id),{html:s.data().html,updatedAt:serverTimestamp()})}
+   const want=qidsUnder(db,n.id).filter(id=>{const x=Q(db,id);return x&&(x.ex||x.qi)}),have=n.pubEx||[];
+   // 「自分用のみ」になった・外れた問題は、図を隠した形／もとの形で、公開側をコピーし直す
+   const wasP=n.pubExP||[],nowP=want.filter(id=>isPrivSrc(Q(db,id).c));
+   const add=want.filter(x=>!have.includes(x)||wasP.includes(x)!==nowP.includes(x)),rm=have.filter(x=>!want.includes(x));
+   for(const id of add){const s=await getDoc(doc(fs,'users',u.uid,'ex',id));if(s.exists())await setDoc(doc(fs,'public',n.pub,'ex',id),pubExBody(Q(db,id),s.data()));exCache.delete(n.pub+':'+id);qiCache.delete(n.pub+':'+id)}
    for(const id of rm)await deleteDoc(doc(fs,'public',n.pub,'ex',id));
-   if(add.length||rm.length){n.pubEx=want;exChanged=true}
+   if(add.length||rm.length){n.pubEx=want;if(nowP.length)n.pubExP=nowP;else delete n.pubExP;exChanged=true}
   }
   if(exChanged)pending=true;
   if(u===user&&!pending)setSync('保存しました');
+  if(u===user)touchStats();
  }catch(e){console.error(e);pending=true;if(u===user)setSync('保存に失敗しました。通信を確認してください（次の操作のときにもう一度保存します）')}
  finally{saving=false;if(pending&&u===user)saveTimer=setTimeout(flush,1500)}
 }
@@ -848,7 +1001,7 @@ function drawEx(){
  let h='';
  if(tab==='mine')h=mineView();else if(tab==='acc')h=accView();else if(tab==='fol')h=folView();else if(tab==='rev')h=revView();else h=pv?pubView():pc?creatorView():pubListView();
  $('ex').innerHTML=h;
- if(tab==='mine'&&openF){const x=editQ&&Q(db,editQ);if(x){$('qIn').value=x.q}setAnswers(x?parts(x.a):[''],x?!!x.ord:false)}
+ if(tab==='mine'&&openF){const x=editQ&&Q(db,editQ);if(x){$('qIn').value=x.q;$('cIn').value=x.c||''}qPrev();setAnswers(x?parts(x.a):[''],x?!!x.ord:false)}
  for(const t of $('ex').querySelectorAll('.grow'))grow(t);
  if(tab==='pub'&&!pv&&!pc)drawPList();
  if(tab==='mine'&&!openF)drawMRes();
@@ -876,7 +1029,42 @@ function pubBox(n){
  const inPub=(()=>{let p=node(db,n.p);while(p){if(p.pub)return p;p=node(db,p.p)}return null})();
  return `<div class="ask info"><p>${KIND[n.t]}「${esc(n.n)}」を公開します。ログインしていない人も含め、だれでも閲覧・出題できるようになります（編集はできません）。${n.t==='d'?'中の分類・問題集もすべて公開されます。':''}${inPub?`<br>※ 上の分類「${esc(inPub.n)}」がすでに公開中なので、その中身としても見られています。`:''}</p>
   ${db.name?`<p style="display:flex;align-items:center;gap:8px">作成者として表示：${avOf(user.uid,db.name,26)}<b>${esc(db.name)}</b><small>（アカウント設定で変えられます）</small></p>`:`<label style="display:grid;gap:4px;font-size:14px;font-weight:700">表示名を決めてください（全体で共通。あとでアカウント設定で変えられます）<input type="text" id="pubNm" autocomplete="off" maxlength="30" value="${esc((user&&user.displayName)||'')}"></label>`}
-  <div class="btns"><button type="button" class="pri" data-pubon="${n.id}">公開する</button><button type="button" data-x="pub">やめる</button></div></div>`;
+  ${cpCheck(n)}
+  <div class="btns"><button type="button" class="pri" data-pubon="${n.id}" disabled>公開する</button><button type="button" data-x="pub">やめる</button></div></div>`;
+}
+// 図の出どころ（選ぶと出典に入る）。「自分用のみ」の図が入った問題は公開できない
+const SRCS=[['own','自作','自作'],['gsi','国土地理院の地図','国土地理院の地図（地理院地図）'],['free','自由に使ってよい画像','自由に使える素材：'],['book','教科書・資料集（自分用のみ）','教科書・資料集（自分用のみ）']];
+const isPrivSrc=c=>/自分用のみ/.test(c||'');
+const srcBtns=(attr,id)=>SRCS.map(([k,t])=>`<button type="button" ${attr}="${k}"${id?` data-sid="${id}"`:''}>${t}</button>`).join('');
+// 公開する前の著作権の確認。図があるのに出典が書いていない問題があれば、一覧にして、その場で出典を書けるようにする
+// 前に作った解説は、図が入っているかの印がないので、読み込んで調べる。調べ終わるまでは確認のチェック（と公開ボタン）を押せない
+let cpScan=null; // 調べている分類・問題集の id
+const cpQs=n=>qidsUnder(db,n.id).map(id=>Q(db,id)).filter(Boolean);
+function cpWarnHtml(qs){
+ if(cpScan)return '<li id="cpWarn" class="scan">図が入っている問題を確認しています…（終わるまで公開できません）</li>';
+ const xs=qs.filter(x=>(x.qi||x.exi)&&!x.c),pv2=qs.filter(x=>isPrivSrc(x.c));
+ if(!xs.length&&!pv2.length)return '<li id="cpWarn" hidden></li>';
+ let h='';
+ if(pv2.length)h+=`<li class="note2" id="cpPriv"><b>教科書・資料集など「自分用のみ」の図が入った問題が ${pv2.length}問</b>あります。公開しても、<b>これらの図はほかの人には表示されません</b>（問題文・答え・文章の解説は表示され、あなたには図も表示されます）。作った人の許可を得ている図なら、出典を書き直すと表示されるようになります。
+  <div class="cplist">${pv2.map(x=>`<div class="cpi"><div class="cpq">${rb(x.q)}<small>出典：${esc(x.c)}</small></div><div class="cpin"><input data-citeq="${x.id}" maxlength="300" placeholder="新しい出典" aria-label="出典"><button type="button" data-citeok="${x.id}">書き直す</button></div></div>`).join('')}</div></li>`;
+ if(!xs.length)return `<li id="cpWarn" style="list-style:none;margin-left:-1.2em"><ul style="padding-left:1.2em;margin:0">${h}</ul></li>`;
+ return `<li id="cpWarn" style="list-style:none;margin-left:-1.2em"><ul style="padding-left:1.2em;margin:0">${h}<li class="warn">図が入っているのに<b>出典が書かれていない問題が ${xs.length}問</b>あります。下で出典を書くか、図の出どころを選んでください。
+  <div class="cplist">${xs.map(x=>`<div class="cpi"><div class="cpq">${rb(x.q)}<small>${[x.qi?'問題文に図':'',x.exi?'解説に図':''].filter(Boolean).join('・')}</small></div><div class="cpin"><input data-citeq="${x.id}" maxlength="300" placeholder="出典（例：国土地理院の地図）" aria-label="出典"><button type="button" data-citeok="${x.id}">書く</button></div><div class="srcpick">${srcBtns('data-citeset',x.id)}</div></div>`).join('')}</div></li></ul></li>`;
+}
+const cpBlocked=n=>!!cpScan;
+const drawCpWarn=n=>{const box=$('cpWarn');if(box)box.outerHTML=cpWarnHtml(cpQs(n));const ok=$('cpOk');if(ok){const bl=cpBlocked(n);ok.disabled=bl;if(bl)ok.checked=false}const b=$('ex').querySelector('[data-pubon]');if(b)b.disabled=!(ok&&ok.checked)};
+function cpCheck(n){
+ const qs=cpQs(n),unk=qs.filter(x=>x.ex&&x.exi===undefined);
+ if(unk.length&&cpScan!==n.id){
+  cpScan=n.id;
+  (async()=>{for(const x of unk){try{const h=await getEx('mine',x.id);x.exi=/<img/i.test(h||'')}catch(e){x.exi=true}}
+   cpScan=null;save();drawCpWarn(n)})();
+ }
+ return `<div class="cpchk"><b>著作権の確認</b>
+  <ul><li>教科書・参考書・資料集・ウェブサイトなどの<b>図や写真、文章をそのまま</b>使っていませんか？ 自分だけで使うなら問題ありませんが、公開するには、原則として作った人の許可が必要です。</li>
+  <li>図は、自分で作ったもの、国土地理院の地図など出典を書けば使ってよいもの、自由に使ってよいと書かれたものにしてください。AI で作った図も、教科書の図をもとにさせたものは避けてください。</li>
+  ${cpWarnHtml(qs)}</ul>
+  <label><input type="checkbox" id="cpOk"${cpBlocked(n)?' disabled':''}>上のことを確認しました（図や文章を、許可なくそのまま使っていません）</label></div>`;
 }
 function mineView(){
  if(openF)return fileView();
@@ -910,11 +1098,11 @@ function drawMRes(){
  const k=norm(mq);fold.hidden=!!k;
  if(!k){el.innerHTML='';return}
  const ns=db.nodes.filter(n=>norm(n.n+' '+(n.d||'')).includes(k));
- const qs=db.qs.filter(x=>norm(x.q+' '+x.a).includes(k)&&refs(db,x.id).length).slice(0,100);
+ const qs=db.qs.filter(x=>norm(plainQ(x.q)+' '+x.q+' '+x.a).includes(k)&&refs(db,x.id).length).slice(0,100);
  let h='';
  if(!ns.length&&!qs.length){el.innerHTML=`<div class="box"><p class="none">「${esc(mq)}」に当てはまるものはありませんでした。</p></div>`;return}
  if(ns.length)h+=`<h4>分類・問題集（${ns.length}件）</h4><div class="box">`+ns.map(n=>`<div class="it k${n.t}"><button type="button" class="op" data-open="${n.id}">${n.t==='d'?ICd:ICf}<span class="nm"><span>${KB(n.t)}${esc(n.n)}${n.pub?'<span class="pb">公開中</span>':''}</span>${n.p?`<span class="path">${esc(pathTxt(db,n.p))} の中</span>`:''}${n.d?`<span class="ds">${esc(n.d)}</span>`:''}</span><small>${meta(db,n)}</small></button></div>`).join('')+'</div>';
- if(qs.length)h+=`<h4>問題（${qs.length}件）</h4><div class="box">`+qs.map(x=>{const f=refs(db,x.id)[0];return `<div class="it kf"><button type="button" class="op" data-openq="${x.id}"><span class="nm"><span>${esc(x.q)}</span><span class="ds">${esc(listA(x))}</span><span class="path">${esc(pathTxt(db,f.id))}</span></span></button></div>`}).join('')+'</div>';
+ if(qs.length)h+=`<h4>問題（${qs.length}件）</h4><div class="box">`+qs.map(x=>{const f=refs(db,x.id)[0];return `<div class="it kf"><button type="button" class="op" data-openq="${x.id}"><span class="nm"><span>${rb(x.q)}</span><span class="ds">${esc(listA(x))}</span><span class="path">${esc(pathTxt(db,f.id))}</span></span></button></div>`}).join('')+'</div>';
  el.innerHTML=h;
 }
 function revView(){
@@ -923,7 +1111,7 @@ function revView(){
  h+=`<p class="desc" style="border:0;padding:0">出題で間違えた問題（「わからない」も含む）は、自動でここにたまります。2回続けて正解すると「間違えた問題」から外れます。「苦手リスト」に入れた問題は、自分で外すまで残ります。この一覧はあなたにしか見えません。</p>`;
  h+=`<div class="tb"><button type="button" class="play" data-rev="all"${c.all?'':' disabled'}>▶ まとめて復習（${c.all}問）</button><button type="button" data-rev="flag"${c.f?'':' disabled'}>▶ 苦手リストだけ（${c.f}問）</button><button type="button" data-rev="miss"${c.m?'':' disabled'}>▶ 間違えた問題だけ（${c.m}問）</button></div>`;
  if(!list.length)return h+'<div class="box"><p class="none">まだありません。出題で間違えるか、出題中や問題の一覧で「苦手リストに入れる」を押すと、ここにたまります。</p></div>';
- return h+'<ul class="ql">'+list.map((x,k)=>{const r=W()[x._key];return `<li><span class="qn">${k+1}</span><span class="qt">${esc(x.q)}<small>${esc(listA(x))}</small>${r.miss?`<em class="wt m">間違えた ×${r.miss}</em>`:''}<em>${esc(srcLabel(x))}</em></span><span class="acts">${wkBox('data-wflag',x._key,r.flag)}${memBox('data-wmem',x._key,r.mem)}<button type="button" data-wdel="${esc(x._key)}">一覧から外す</button></span></li>`}).join('')+'</ul>';
+ return h+'<ul class="ql">'+list.map((x,k)=>{const r=W()[x._key];return `<li><span class="qn">${k+1}</span><span class="qt">${rb(x.q)}<small>${esc(listA(x))}</small>${r.miss?`<em class="wt m">間違えた ×${r.miss}</em>`:''}<em>${esc(srcLabel(x))}</em></span><span class="acts">${wkBox('data-wflag',x._key,r.flag)}${memBox('data-wmem',x._key,r.mem)}<button type="button" data-wdel="${esc(x._key)}">一覧から外す</button></span></li>`}).join('')+'</ul>';
 }
 function revBar(){
  if(!canWeak())return '';const c=weakCounts();if(!c.all)return '';
@@ -948,7 +1136,7 @@ function memStat(f){if(!canWeak()||!f.q.length)return '<p class="memst" hidden><
 function qlBody(f){
  if(!f.q.length)return '<li class="none" style="display:block">まだ問題がありません。上の欄から追加してください。</li>';
  return f.q.map((id,k)=>{const x=Q(db,id);if(!x)return'';const others=refs(db,id).filter(r=>r.id!==f.id);
-  return `<li data-qid="${id}"${editQ===id?' class="ed"':hlQ===id?' class="hl"':''}><span class="grip" title="ドラッグして並べ替え" aria-hidden="true"><svg viewBox="0 0 14 22"><g fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="10" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="10" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="10" cy="18" r="2"/></g></svg></span><span class="qn">${k+1}</span><span class="qt">${esc(x.q)}<small>${esc(listA(x))}</small>${parts(x.a).length>1?`<em class="k">完答（${x.ord?'順番どおり':'順不同'}）</em>`:''}${x.ex?'<em>解説あり</em>':''}${others.length?`<em>ほかに：${esc(others.map(r=>pathTxt(db,r.id)).join('、'))}</em>`:''}${(()=>{const r=W()[wkey('mine',id)];return r&&r.miss?`<em class="wt m">間違えた ×${r.miss}</em>`:''})()}</span><span class="acts">${wkBox('data-qflag',id,(W()[wkey('mine',id)]||{}).flag)}${memBox('data-qmem',id,!!(W()[wkey('mine',id)]||{}).mem)}<button type="button" class="mv" data-up="${id}"${k===0?' disabled':''} aria-label="1つ上へ">↑</button><button type="button" class="mv" data-down="${id}"${k===f.q.length-1?' disabled':''} aria-label="1つ下へ">↓</button><button type="button" data-ed="${id}">編集</button><button type="button" data-rm="${id}">${others.length?'この問題集から外す':'削除'}</button></span></li>`}).join('');
+  return `<li data-qid="${id}"${editQ===id?' class="ed"':hlQ===id?' class="hl"':''}><span class="grip" title="ドラッグして並べ替え" aria-hidden="true"><svg viewBox="0 0 14 22"><g fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="10" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="10" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="10" cy="18" r="2"/></g></svg></span><span class="qn">${k+1}</span><span class="qt">${rb(x.q)}<small>${esc(listA(x))}</small>${parts(x.a).length>1?`<em class="k">完答（${x.ord?'順番どおり':'順不同'}）</em>`:''}${x.qi?'<em>図あり</em>':''}${x.ex?'<em>解説あり</em>':''}${x.c?`<em${isPrivSrc(x.c)?' class="wt"':''}>出典：${esc(x.c)}${isPrivSrc(x.c)?'（公開しても、図はほかの人には見えません）':''}</em>`:''}${others.length?`<em>ほかに：${esc(others.map(r=>pathTxt(db,r.id)).join('、'))}</em>`:''}${(()=>{const r=W()[wkey('mine',id)];return r&&r.miss?`<em class="wt m">間違えた ×${r.miss}</em>`:''})()}</span><span class="acts">${wkBox('data-qflag',id,(W()[wkey('mine',id)]||{}).flag)}${memBox('data-qmem',id,!!(W()[wkey('mine',id)]||{}).mem)}<button type="button" class="mv" data-up="${id}"${k===0?' disabled':''} aria-label="1つ上へ">↑</button><button type="button" class="mv" data-down="${id}"${k===f.q.length-1?' disabled':''} aria-label="1つ下へ">↓</button><button type="button" data-ed="${id}">編集</button><button type="button" data-rm="${id}">${others.length?'この問題集から外す':'削除'}</button></span></li>`}).join('');
 }
 // ---- ファイルや一覧からまとめて追加 ----
 // 1行（表の1段）に1問。左から「問題・答え・解説（任意）・順番（任意）」。Excel（.xlsx）・Word（.docx）・CSV・テキストを読める。
@@ -964,15 +1152,19 @@ const AI_PROMPT=`これから渡す資料（教科書やノートの写真、PDF
 1行（表の1段）に1問で、左から問題・答え・解説（任意）の順に並べてください。別解は / 、完答（答えが複数）は + で区切ります。完答を順番どおりに答えさせたいときは、4列目に「順」と書きます。
 
 【出力のしかた】
-・CSV で出力し、1行目は見出し「問題,答え,解説,順番」にしてください。
+・CSV で出力し、1行目は見出し「問題,答え,解説,順番,出典」にしてください。
+・5列目「出典」には、その問題のもとにした資料を書いてください（例：教科書『○○』p.32、国土地理院の地図）。資料名やページがわかるときは必ず書き、わからないときは「渡された資料」と書いてください。資料を渡さずに作ったときは空欄にしてください。
 ・問題や解説の中に「,」や改行を入れるときは、その欄全体を " で囲んでください。
+・問題文と解説の中の難しい漢字には、｜漢字《よみがな》の形で読み仮名を付けてください（例：｜竪穴《たてあな》住居は？）。答えの欄には付けないでください。
+・ひらがなとカタカナ、全角と半角の違いや、答えの最後の「市」「県」「川」などの有無は、アプリが自動で同じ答えとみなします。その違いだけの別解は書かないでください。漢字の答えに読み方（ひらがな）の別解を付けるのはかまいません。
 ・前置きや説明は書かず、CSV だけをコードブロックに入れてください。
 
 【問題の作り方】
-・重要な語句は、もれなく問題にしてください（問題数は内容に合わせてかまいません）。
-・資料を渡したときは、資料に書かれている内容だけを使い、書かれていないことを付け足さないでください。
+・問題にするのは、赤い文字・太字・下線など、資料で強調されている重要な語句だけに絞ってください。全体をまんべんなく問題にする必要はありません。
+・資料が何ページもあるときも、重要な語句だけにして、問題数を増やしすぎないでください。
+・資料を渡したときは、問題・答え・解説のどれにも、資料に書かれていない知識を使わないでください。
 ・答えが1つに決まる聞き方にし、答えは短い語句（用語・人名・地名・年号など）にしてください。`;
-let bulkText='',bulkRows=null,bulkOpen=false,bulkBusy=false,bulkFor=null,aiOpen=false;
+let bulkText='',bulkRows=null,bulkOpen=false,bulkBusy=false,bulkFor=null,aiOpen=false,bulkImgs=null,bulkImgText=null,bulkWarn=null;
 async function unzip(buf){
  const v=new DataView(buf),u8=new Uint8Array(buf),out=new Map();
  let e=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-66000);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
@@ -990,9 +1182,22 @@ async function unzip(buf){
   if(f.meth!==8)throw new Error('zip');
   const ds=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new TextDecoder().decode(await new Response(ds).arrayBuffer())};
- return {has:n=>out.has(n),read};
+ const readBin=async name=>{const f=out.get(name);if(!f)return null;
+  const s=f.lo+30+v.getUint16(f.lo+26,true)+v.getUint16(f.lo+28,true),raw=u8.slice(s,s+f.cs);
+  if(f.meth===0)return raw;if(f.meth!==8)return null;
+  return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())};
+ return {has:n=>out.has(n),read,readBin};
 }
 const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+// zip の中の相対パスを解決する（例：xl/drawings/drawing1.xml から ../media/image1.png）
+const zpath=(base,t)=>{if(t.startsWith('/'))return t.slice(1);const p=base.split('/');p.pop();for(const s of t.split('/')){if(s==='..')p.pop();else if(s&&s!=='.')p.push(s)}return p.join('/')};
+const relsOf=async(z,path)=>{const p=path.split('/'),f=p.pop(),r=await z.read([...p,'_rels',f+'.rels'].join('/'));const m=new Map();if(r)for(const e of xml(r).querySelectorAll('Relationship'))m.set(e.getAttribute('Id'),{t:zpath(path,e.getAttribute('Target')||''),type:e.getAttribute('Type')||'',ext:e.getAttribute('TargetMode')==='External'});return m};
+const attrL=(el,name)=>{const a=[...el.attributes].find(a=>a.localName===name);return a?a.value:null};
+const IMGT={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',bmp:'image/bmp'};
+// 図を取り出す。読めない形式（emf など）は null
+const zimg=async(z,path)=>{const t=IMGT[(path.split('.').pop()||'').toLowerCase()];if(!t)return null;const b=await z.readBin(path);return b?new Blob([b],{type:t}):null};
+// 行ごとの図：imgs.get(行の番号) = {q:[Blob], ex:[Blob]}。1・2列目（問題・答え）の図は問題の図、3列目より右は解説の図
+const putImg=(imgs,row,col,blob)=>{if(!blob)return;if(!imgs.has(row))imgs.set(row,{q:[],ex:[]});imgs.get(row)[col<=1?'q':'ex'].push(blob)};
 const xkids=(el,name)=>[...el.children].filter(c=>c.localName===name);
 // ふりがな（Excel の rPh、Word の rt）は読み飛ばす
 const textOf=(el,skip)=>[...el.querySelectorAll('t')].filter(t=>!t.closest(skip)).map(t=>t.textContent).join('');
@@ -1004,23 +1209,52 @@ async function readXlsx(buf){
   const rels=xml(await z.read('xl/_rels/workbook.xml.rels'));for(const r of rels.querySelectorAll('Relationship'))if(r.getAttribute('Id')===rid){const t=r.getAttribute('Target');path=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'')}}catch(e){}
  const sheet=await z.read(path);if(!sheet)throw new Error('sheet');
  const col=ref=>{let n=0;for(const ch of (ref.match(/^[A-Z]+/)||['A'])[0])n=n*26+ch.charCodeAt(0)-64;return n-1};
- const rows=[];
- for(const r of xml(sheet).querySelectorAll('sheetData > row')){
+ const rows=[],sx2=xml(sheet);let inCell=0;
+ for(const r of sx2.querySelectorAll('sheetData > row')){
   const row=[];
   for(const c of xkids(r,'c')){
+   if(c.hasAttribute('vm'))inCell++;
    const t=c.getAttribute('t'),vv=xkids(c,'v')[0],val=vv?vv.textContent:'';
-   let s=t==='s'?(ss[+val]??''):t==='inlineStr'?textOf(c,'rPh'):t==='b'?(val==='1'?'TRUE':'FALSE'):val;
+   let s=t==='s'?(ss[+val]??''):t==='inlineStr'?textOf(c,'rPh'):t==='b'?(val==='1'?'TRUE':'FALSE'):t==='e'?'':val;
    row[col(c.getAttribute('r')||'')]=s;
   }
-  rows.push([...row].map(x=>x??''));
+  const rn=parseInt(r.getAttribute('r'),10);rows[rn>0?rn-1:rows.length]=[...row].map(x=>x??'');
  }
+ for(let k=0;k<rows.length;k++)if(!rows[k])rows[k]=[];
+ // 図（「セルの上に配置」した図）：左上がある行・列で、どの問題の図かを決める
+ const imgs=new Map(),warn=[];let skipped=0;
+ try{
+  const srels=await relsOf(z,path);
+  for(const dr of sx2.querySelectorAll('drawing')){
+   const rel=srels.get(attrL(dr,'id'));if(!rel)continue;const dx=await z.read(rel.t);if(!dx)continue;
+   const drels=await relsOf(z,rel.t);
+   for(const an of xml(dx).documentElement.children){
+    if(!/Anchor$/.test(an.localName))continue;
+    const from=xkids(an,'from')[0];const rr=from?+(xkids(from,'row')[0]||{}).textContent:NaN,cc=from?+(xkids(from,'col')[0]||{}).textContent:0;
+    for(const bl of an.querySelectorAll('blip')){const ir=drels.get(attrL(bl,'embed'));if(!ir||ir.ext||isNaN(rr))continue;const b=await zimg(z,ir.t);if(b)putImg(imgs,rr,cc,b);else skipped++}
+   }
+  }
+ }catch(e){console.error(e)}
+ if(inCell)warn.push(`「セルの中に配置」した図（${inCell}個）は読み込めません。Excel で図を選び、「セルの上に配置」に変えてから保存してください。`);
+ if(skipped)warn.push(`読み込めない形式の図が ${skipped}個ありました（PNG・JPEG などの図にしてください）。`);
+ rows.imgs=imgs;rows.warn=warn;
  return rows;
 }
 async function readDocx(buf){
  const z=await unzip(buf),d=xml(await z.read('word/document.xml')||'');
  const para=p=>{let s='';for(const el of p.querySelectorAll('t,tab,br,cr')){if(el.closest('rt'))continue;s+=el.localName==='t'?el.textContent:el.localName==='tab'?'\t':'\n'}return s};
  const tbls=[...d.querySelectorAll('tbl')].filter(t=>!t.parentElement.closest('tbl'));
- if(tbls.length){const rows=[];for(const t of tbls)for(const tr of xkids(t,'tr'))rows.push(xkids(tr,'tc').map(tc=>xkids(tc,'p').map(para).join('\n').trim()));return rows}
+ if(tbls.length){
+  const rows=[],imgs=new Map(),warn=[];let skipped=0;const rels=await relsOf(z,'word/document.xml');
+  for(const t of tbls)for(const tr of xkids(t,'tr')){
+   const cells=xkids(tr,'tc'),ri=rows.length;
+   rows.push(cells.map(tc=>xkids(tc,'p').map(para).join('\n').trim()));
+   // マスの中に貼った図
+   for(let ci=0;ci<cells.length;ci++)for(const el of cells[ci].querySelectorAll('blip,imagedata')){
+    const rel=rels.get(attrL(el,'embed')||attrL(el,'id'));if(!rel||rel.ext)continue;const b=await zimg(z,rel.t);if(b)putImg(imgs,ri,ci,b);else skipped++}
+  }
+  if(skipped)warn.push(`読み込めない形式の図が ${skipped}個ありました（PNG・JPEG などの図にしてください）。`);
+  rows.imgs=imgs;rows.warn=warn;return rows}
  return [...d.querySelectorAll('body > p')].map(para).join('\n');
 }
 // CSV や Excel からのコピー（タブ区切り）を表にする。"..." で囲んだ中の区切り・改行はそのまま
@@ -1056,19 +1290,23 @@ function textToRows(text){
 const isHead=r=>['問題','問','問題文','question','q'].includes(norm(r[0]||''))&&['答え','答','解答','正解','answer','a'].includes(norm(r[1]||''));
 const ORDV=['順','順番','順番どおり','順番通り','○','〇','◯','1','true','yes','y','はい'].map(s=>norm(s));
 // 表の各行を問題に直す。使えない行は理由をつけて返す
-function rowsToQs(rows){
+function rowsToQs(rows,imgs){
  const ok=[],bad=[];
  rows.forEach((r,i)=>{
   r=(r||[]).map(c=>String(c??'').replace(/\r/g,''));
-  if(!r.some(c=>c.trim()))return;
+  const im=imgs&&imgs.get(i);
+  if(!r.some(c=>c.trim())&&!im)return;
   if(i===0&&isHead(r))return;
-  const q=r[0].trim(),a=parts((r[1]||'').replace(/\s*\n\s*/g,' ')).join('+'),ex=(r[2]||'').trim(),ord=parts(a).length>1&&ORDV.includes(norm(r[3]||''));
+  const cite=(r[4]||'').trim().replace(/\s+/g,' ').slice(0,300),q=(r[0]||'').trim()||(im&&im.q.length?'図を見て答えてください':''),a=parts((r[1]||'').replace(/\s*\n\s*/g,' ')).join('+'),ex=(r[2]||'').trim(),ord=parts(a).length>1&&ORDV.includes(norm(r[3]||''));
   const line=i+1;
   if(!q)return bad.push({line,why:'問題がありません',t:r.join(' ').trim()});
   if(!a)return bad.push({line,why:'答えがありません',t:q});
   if(q.length>2000)return bad.push({line,why:'問題が長すぎます（2000字まで）',t:q.slice(0,40)});
   if(a.length>1000)return bad.push({line,why:'答えが長すぎます（1000字まで）',t:q.slice(0,40)});
-  ok.push({q,a,ord,ex:ex.slice(0,20000)});
+  const it={q,a,ord,ex:ex.slice(0,20000)};if(cite)it.c=cite;
+  if(im){if(im.q.length)it.qimg=im.q[0];if(im.ex.length||im.q.length>1)it.exImgs=[...im.q.slice(1),...im.ex]}
+  if((it.qimg||'').length+(it.exImgs||[]).reduce((n,d)=>n+d.length,0)+it.ex.length>DOC_MAX)return bad.push({line,why:'図が大きすぎます（図を減らしてください）',t:q.slice(0,40)});
+  ok.push(it);
  });
  return {ok,bad};
 }
@@ -1085,8 +1323,8 @@ async function readBulkFile(f){
 const tableToText=rows=>rows.map(r=>r.map(c=>{c=String(c??'');return /[\t\n"]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join('\t')).join('\n');
 const bulkSel=()=>bulkRows?bulkRows.ok.filter(x=>x.on!==false):[];
 function bulkSumHtml(){
- const sel=bulkSel(),all=bulkRows.ok.length,exN=sel.filter(x=>x.ex).length,over=sel.length>BULK_MAX;
- return `<b>${sel.length}問</b>を追加します${exN?`（うち解説つき ${exN}問）`:''}。${sel.length<all?`（${all-sel.length}問はチェックを外したので追加しません）`:''}${over?`<span class="err">一度に追加できるのは${BULK_MAX}問までです。チェックを減らすか、ファイルを分けてください。</span>`:''}`;
+ const sel=bulkSel(),all=bulkRows.ok.length,exN=sel.filter(x=>x.ex||x.exImgs).length,qiN=sel.filter(x=>x.qimg).length,over=sel.length>BULK_MAX;
+ return `<b>${sel.length}問</b>を追加します${exN||qiN?`（うち${qiN?`問題に図つき ${qiN}問`:''}${qiN&&exN?'、':''}${exN?`解説つき ${exN}問`:''}）`:''}。${sel.length<all?`（${all-sel.length}問はチェックを外したので追加しません）`:''}${over?`<span class="err">一度に追加できるのは${BULK_MAX}問までです。チェックを減らすか、ファイルを分けてください。</span>`:''}`;
 }
 function bulkBtnHtml(){
  const n=bulkSel().length;
@@ -1096,8 +1334,9 @@ function bulkPrevHtml(){
  if(!bulkRows)return '';
  const {ok,bad}=bulkRows,n=bulkSel().length;
  let h=`<div class="bprev"><p id="bulkSum">${bulkSumHtml()}</p>`;
+ if(bulkRows.warn&&bulkRows.warn.length)h+=`<div class="bbad">${bulkRows.warn.map(w=>`<p style="margin:0">${esc(w)}</p>`).join('')}</div>`;
  if(bad.length)h+=`<div class="bbad"><b>読み込めなかった行（${bad.length}行）</b><ul>${bad.slice(0,20).map(b=>`<li>${b.line}行目：${esc(b.why)}${b.t?`「${esc(b.t.slice(0,40))}」`:''}</li>`).join('')}${bad.length>20?`<li>ほか ${bad.length-20}行</li>`:''}</ul></div>`;
- if(ok.length)h+=`<small class="bhint">追加しない問題は、左のチェックを外してください。</small><div class="btw"><table><thead><tr><th><input type="checkbox" id="bulkAll" aria-label="すべて選ぶ／すべて外す"${n===ok.length?' checked':''}></th><th>#</th><th>問題</th><th>答え</th><th>解説</th></tr></thead><tbody>${ok.map((x,k)=>`<tr${x.on===false?' class="off"':''}><td><input type="checkbox" data-bsel="${k}" aria-label="${k+1}問目を追加する"${x.on===false?'':' checked'}></td><td>${k+1}</td><td>${esc(x.q)}</td><td>${esc(joinA(parts(x.a),x.ord))}${parts(x.a).length>1?`<small>${x.ord?'完答・順番どおり':'完答・順不同'}</small>`:''}${x.a.includes('/')?`<small>別解あり</small>`:''}</td><td>${x.ex?'あり':''}</td></tr>`).join('')}</tbody></table></div>`;
+ if(ok.length)h+=`<small class="bhint">追加しない問題は、左のチェックを外してください。</small><div class="btw"><table><thead><tr><th><input type="checkbox" id="bulkAll" aria-label="すべて選ぶ／すべて外す"${n===ok.length?' checked':''}></th><th>#</th><th>問題</th><th>答え</th><th>解説</th></tr></thead><tbody>${ok.map((x,k)=>`<tr${x.on===false?' class="off"':''}><td><input type="checkbox" data-bsel="${k}" aria-label="${k+1}問目を追加する"${x.on===false?'':' checked'}></td><td>${k+1}</td><td>${x.qimg?`<img class="bthumb" src="${x.qimg}" alt="問題の図">`:''}${rb(x.q)}${x.c?`<small>出典：${esc(x.c)}</small>`:''}</td><td>${esc(joinA(parts(x.a),x.ord))}${parts(x.a).length>1?`<small>${x.ord?'完答・順番どおり':'完答・順不同'}</small>`:''}${x.a.includes('/')?`<small>別解あり</small>`:''}</td><td>${x.ex||x.exImgs?`あり${x.exImgs?`<small>図 ${x.exImgs.length}個</small>`:''}`:''}</td></tr>`).join('')}</tbody></table></div>`;
  h+=`<div class="btns" id="bulkBtns">${bulkBtnHtml()}</div></div>`;
  return h;
 }
@@ -1106,35 +1345,66 @@ function bulkSync(){
  if(all){all.checked=n===bulkRows.ok.length;all.indeterminate=n>0&&n<bulkRows.ok.length}
  $('bulkSum').innerHTML=bulkSumHtml();$('bulkBtns').innerHTML=bulkBtnHtml();
 }
+// AI 用のプロンプト：自分で編集して保存できる。db.aiP が編集したもの（なければ初期のプロンプト）、db.aiPh が前のもの（新しい順に最大10個）
+let aiDraft=null;
+const apSaved=()=>typeof db.aiP==='string'&&db.aiP.trim()?db.aiP:AI_PROMPT;
+const apHist=()=>Array.isArray(db.aiPh)?db.aiPh:[];
+function apStatus(){const cur=aiDraft??apSaved();if(cur!==apSaved())return '保存していない変更があります';return db.aiP?'編集したプロンプト（保存済み）':'初期のプロンプト'}
+function apBoxHtml(){
+ const cur=aiDraft??apSaved(),dirty=cur!==apSaved();
+ return `<div class="aphead"><span>プロンプト<small id="apSt"${dirty?' class="dirty"':''}>${apStatus()}</small></span><button type="button" class="apcopy" data-rulecopy>コピー</button></div>
+  <textarea id="apIn" spellcheck="false" aria-label="AI用のプロンプト">${esc(cur)}</textarea>
+  <div class="apact"><button type="button" class="pri" data-apsave${dirty?'':' disabled'}>保存</button><button type="button" data-apundo${apHist().length?'':' disabled'}>一つ前に戻す</button><button type="button" data-apreset${db.aiP||dirty?'':' disabled'}>初期のプロンプトに戻す</button></div>`;
+}
+const drawAp=()=>{const el=$('apBox');if(el)el.innerHTML=apBoxHtml()};
+// 今のプロンプトを履歴に積んでから、新しいプロンプトにする（null は初期のプロンプト）
+function apSet(next){
+ const now=db.aiP||null;if(next===AI_PROMPT)next=null;
+ if(now===next){aiDraft=null;drawAp();return}
+ db.aiPh=[now??'',...apHist()].slice(0,10);
+ if(next)db.aiP=next;else delete db.aiP;aiDraft=null;save();drawAp();
+}
 const drawBulkPrev=()=>{const el=$('bulkPrev');if(el)el.innerHTML=bulkPrevHtml()};
 async function bulkAdd(){
  const f=node(db,openF);if(!f||!bulkRows||bulkBusy)return;
  const list=bulkSel();if(!list.length||list.length>BULK_MAX)return;
- const xs=list.map(r=>{const x={id:uid(),q:r.q,a:r.a};if(r.ord)x.ord=true;return x});
+ const xs=list.map(r=>{const x={id:uid(),q:r.q,a:r.a};if(r.ord)x.ord=true;if(r.c)x.c=r.c;return x});
  const test=JSON.stringify({...db,qs:db.qs.concat(xs)}).length;
  if(test>950000){say('これ以上は1つのアカウントに保存しきれません。問題を分けるか、減らしてください',true);drawEx();return}
  bulkBusy=true;drawBulkPrev();
  let exN=0,exFail=0;
- for(let k=0;k<list.length;k++){const r=list[k];if(!r.ex)continue;
-  const html=clean(esc(r.ex).replace(/\n/g,'<br>'));
-  note=`解説を保存しています…（${k+1}/${list.length}）`;const ne=$('ex').querySelector('.note');if(ne)ne.textContent=note;
-  try{await saveEx(xs[k],html);exN++}catch(e){console.error(e);exFail++}}
+ for(let k=0;k<list.length;k++){const r=list[k];if(!r.ex&&!r.exImgs&&!r.qimg)continue;
+  const ws=[];for(const d of r.exImgs||[])ws.push(autoW(await dimsOf(d)));
+  const html=r.ex||r.exImgs?clean(esc(r.ex||'').replace(/\n/g,'<br>')+(r.exImgs||[]).map((d,k)=>`<img src="${d}" alt="図" data-w="${ws[k]}">`).join('')):'';
+  note=`解説と図を保存しています…（${k+1}/${list.length}）`;const ne=$('ex').querySelector('.note');if(ne)ne.textContent=note;
+  try{await saveExDoc(xs[k],{html,qimg:r.qimg||''});exN++}catch(e){console.error(e);exFail++}}
  db.qs.push(...xs);f.q.push(...xs.map(x=>x.id));
- bulkBusy=false;bulkRows=null;bulkText='';bulkOpen=false;note='';
- say(`${xs.length}問を追加しました${exN?`（解説つき ${exN}問）`:''}${exFail?`。解説 ${exFail}件は通信の問題で保存できませんでした`:''}`,!!exFail);
+ bulkBusy=false;bulkRows=null;bulkText='';bulkOpen=false;bulkImgs=null;bulkImgText=null;bulkWarn=null;note='';
+ say(`${xs.length}問を追加しました${exN?`（解説や図つき ${exN}問）`:''}${exFail?`。解説や図 ${exFail}件は保存できませんでした`:''}`,!!exFail);
  commit();
 }
+// 問題に入れる図（フォームで編集中のもの）。qImgDirty のときだけ保存する
+let qImgEdit=null,qImgDirty=false,qImgFor=null;
+const qimgFHtml=()=>(qImgEdit?`<div class="qprev"><img src="${qImgEdit}" alt="問題の図"><div class="btns" style="margin:0"><button type="button" data-qimgadd>図を変える</button><button type="button" data-qimgdel>図を外す</button></div></div>`:'<button type="button" class="exopen" data-qimgadd>＋ 問題に図を入れる（任意）</button>')+'<input type="file" id="qimgFile" accept="image/*" hidden>';
+const askSrc=()=>{const c=$('cIn'),p=$('srcPick');if(c&&p&&!c.value.trim()){p.classList.add('ask');$('srcAsk').textContent='この図はどこから？ 選ぶと出典に入ります：'}};
+const drawQimgF=()=>{const el=$('qimgF');if(el)el.innerHTML=qimgFHtml()};
 function fileView(){
  const f=node(db,openF);
+ {const key=(editQ||'new')+'@'+openF;if(qImgFor!==key){qImgFor=key;qImgEdit=null;qImgDirty=false;const x=editQ&&Q(db,editQ);if(x&&x.qi){const id=x.id;getQi('mine',id).then(d=>{if(editQ===id&&!qImgDirty){qImgEdit=d;drawQimgF()}}).catch(e=>console.error(e))}}}
  if(bulkFor!==openF&&!bulkBusy){bulkFor=openF;bulkText='';bulkRows=null;bulkOpen=false}
- let h=crumbs('自分の問題',db,openF,'data-go',openF)+noteHtml();
+ let h=(retCtx&&retCtx.file===openF?'<div class="backq"><button type="button" class="pri" data-backquiz>← 出題に戻る</button><small>直した内容は、出題中の画面にもそのまま反映されます</small></div>':'')+crumbs('自分の問題',db,openF,'data-go',openF)+noteHtml();
  h+=`<div class="fh kf">${ICf}${KB('f')}<h3>${esc(f.n)}</h3>${f.pub?'<span class="pb">公開中</span>':''}<small>${f.q.length}問</small></div>${descHtml(f)}
  <div class="tb"><button type="button" class="play" data-play="${f.id}"${f.q.length?'':' disabled'}>▶ この問題集を出題</button><button type="button" class="bulkb" data-bulkopen>ファイルからまとめて追加</button><button type="button" data-pick>ほかの問題集から問題を入れる</button><button type="button" data-ren="${f.id}">名前・説明を編集</button><button type="button" data-pubset="${f.id}">公開設定</button><button type="button" data-go="${f.p||''}">← 分類に戻る</button></div>`;
  if(ren===f.id)h+=`<div class="box" style="margin-bottom:12px">${editForm(f,false)}</div>`;
  if(pubAsk===f.id)h+=pubBox(f);
  h+=`<form class="add" id="addF">
   <label>問題<textarea id="qIn" class="grow" rows="1" spellcheck="false" placeholder="例：縄文時代の人々が住んでいた、地面を掘り下げた住居は？"></textarea></label>
-  <div><div class="alab">答え（別解は / で区切る）</div><div id="aWrap"></div>
+  <div class="qtools"><button type="button" data-ruby>ふりがなを付ける</button><small>漢字を選んでから押すと、読みを書く《》が付きます。例：｜竪穴《たてあな》住居</small></div>
+  <div class="qrprev" id="qPrev" hidden></div>
+  <div class="qimgf" id="qimgF">${qimgFHtml()}</div>
+  <label class="citef">出典（任意）<input id="cIn" maxlength="300" autocomplete="off" placeholder="例：国土地理院の地図を加工して作成／教科書 p.32"><small>問題の図や、問題のもとにした資料を書くと、図の下と答えたあとに表示されます</small></label>
+  <div class="srcpick" id="srcPick"><span id="srcAsk">図の出どころを選ぶと、出典に入ります：</span>${srcBtns('data-srcset','')}</div>
+  <div><div class="alab">答え（別解は / で区切る）</div><small class="ahint">ひらがなとカタカナ、全角と半角の違いや、答えの最後の「市」「県」「川」などの有無は、自動で同じ答えとみなします。漢字とひらがなのように読み方で書くときは、/ で別解として登録してください。</small><div id="aWrap"></div>
    <div class="atools"><button type="button" data-addans>＋ 答えを追加（完答にする）</button><label id="ordL" hidden><input type="checkbox" id="ordIn">順番どおりに答える</label></div></div>
   <button type="button" class="exopen" data-exopen id="exOpen">＋ 解説を書く（任意）</button>
   <div id="exBox" hidden>
@@ -1147,10 +1417,13 @@ function fileView(){
     <span class="sep"></span>
     <button type="button" data-size="2">小</button><button type="button" data-size="3">標準</button><button type="button" data-size="5">大</button><button type="button" data-size="6">特大</button>
     <span class="sep"></span>
+    <button type="button" data-exruby>ふりがな</button>
     <button type="button" data-img>図を入れる</button>
     <button type="button" data-cmd="removeFormat">書式を消す</button>
     <input type="file" id="exFile" accept="image/*" hidden>
    </div>
+   <div class="imgbar" id="imgBar" hidden><b>選んだ図の大きさ</b>${[['s','小'],['m','中'],['l','大'],['','元の大きさ']].map(([k,t])=>`<button type="button" data-imgw="${k}">${t}</button>`).join('')}<button type="button" class="del" data-imgdel>図を消す</button></div>
+   <small class="ahint">難しい漢字を選んで「ふりがな」を押し、《》の中に読みを書くと、解説を見るときに漢字の上に読みが出ます。</small>
    <div id="exIn" class="exc exed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="解説" data-ph="例：中大兄皇子は、のちの天智天皇。図や色を使って説明できます"></div>
    <div class="exmeta"><span id="exSz"></span><button type="button" data-exclear>解説を消す</button></div>
   </div>
@@ -1158,11 +1431,11 @@ function fileView(){
   <div id="addMsg" class="${msgErr?'err':''}" role="status">${esc(msg)}</div>
  </form>
  <details class="bulk" id="bulkD"${bulkOpen?' open':''}><summary><span class="bt">ファイルや一覧からまとめて追加</span><span class="bs">Excel・Word・CSV や、表のコピー＆貼り付けから、問題を一度にたくさん作れます</span></summary><div class="bin">
-  <p id="bulkRule">Excel・Googleスプレッドシート・Word の表や、CSV・テキストファイルから、まとめて問題を作れます。1行（表の1段）に1問で、左から<b>問題・答え・解説（任意）</b>の順に並べてください。別解は <code>/</code>、完答（答えが複数）は <code>+</code> で区切ります。完答を順番どおりに答えさせたいときは、4列目に「順」と書きます。</p>
+  <p id="bulkRule">Excel・Googleスプレッドシート・Word の表や、CSV・テキストファイルから、まとめて問題を作れます。1行（表の1段）に1問で、左から<b>問題・答え・解説（任意）</b>の順に並べてください。別解は <code>/</code>、完答（答えが複数）は <code>+</code> で区切ります。完答を順番どおりに答えさせたいときは、4列目に「順」と書きます。5列目には<b>出典</b>（図や資料のもと）を書けます（任意）。ひらがなとカタカナ、全角と半角の違いや、答えの最後の「市」「県」「川」などの有無は自動で判定するので、その違いだけの別解は書かなくてかまいません。<br>問題文や解説の難しい漢字には、｜竪穴《たてあな》住居 のように《》で読みを付けられます。<br>Word・Excel の表に貼った<b>図</b>も読み込めます。「問題」の列に貼った図は問題文の図に、「解説」の列に貼った図は解説の図になります（Word がおすすめです。Excel では、図の左上がある行の問題に付きます）。</p>
   <details class="bai" id="aiD"${aiOpen?' open':''}><summary><b>AI に問題を作ってもらう</b><span>資料を渡すと、ここで読み込める形で問題を作ってもらえるプロンプトです</span></summary><div class="aiin">
    <ol class="bstep"><li>下のプロンプトを「コピー」する</li><li>ChatGPT・Claude などの AI に、資料（教科書やノートの写真・PDF・文章など）と一緒に貼り付けて送る。資料がなければ【範囲】に範囲を書くだけでもかまいません</li><li>AI の答えを、このページの下の欄に貼り付けて「読み込んで確認する」を押す</li></ol>
-   <div class="apbox"><div class="aphead"><span>プロンプト</span><button type="button" class="apcopy" data-rulecopy>コピー</button></div><pre>${esc(AI_PROMPT)}</pre></div>
-   <small>問題数などは自由に書き足してください。AI が作った問題には間違いが混じることがあるので、追加する前に確認一覧で中身を確かめてください。</small></div></details>
+   <div class="apbox" id="apBox">${apBoxHtml()}</div>
+   <small>プロンプトは自由に書きかえて「保存」できます（問題数や、問題の作り方の好みなど）。保存したプロンプトは次から使われ、「一つ前に戻す」で前のものに、「初期のプロンプトに戻す」で最初の形に戻せます。AI が作った問題には間違いが混じることがあるので、追加する前に確認一覧で中身を確かめてください。</small></div></details>
   <b class="bah">ファイルや表から読み込む</b>
   <div class="btns"><button type="button" data-bfile>ファイルを選ぶ</button></div>
   <input type="file" id="bulkFile" accept=".xlsx,.docx,.csv,.tsv,.txt,text/plain,text/csv,text/tab-separated-values" hidden>
@@ -1253,16 +1526,16 @@ function creatorView(){
 }
 // フォロー画面（本人だけが見られる）
 // ---- 書き出し・読み込み ----
-// 形式：{type:'ichimon-export', v:1, db:{nodes,qs,weak}, ex:{問題id:解説html}}。読み込むときは id を新しく振り直して、今のデータに足す。
+// 形式：{type:'ichimon-export', v:1, db:{nodes,qs,weak}, ex:{問題id:解説html}, qi:{問題id:問題の図}}。読み込むときは id を新しく振り直して、今のデータに足す。
 let expText=null,impOpen=false;
 async function doExport(){
  note='書き出しています…';expText=null;drawEx();
- const ex={};
- try{const s=await getDocs(collection(fs,'users',user.uid,'ex'));const used=new Set(db.qs.filter(x=>x.ex).map(x=>x.id));for(const d of s.docs)if(used.has(d.id))ex[d.id]=d.data().html||''}catch(e){console.error(e)}
+ const ex={},qi={};
+ try{const s=await getDocs(collection(fs,'users',user.uid,'ex'));const used=new Set(db.qs.filter(x=>x.ex||x.qi).map(x=>x.id));for(const d of s.docs)if(used.has(d.id)){const v=d.data();if(v.html)ex[d.id]=v.html;if(okImg(v.qimg))qi[d.id]=v.qimg}}catch(e){console.error(e)}
  const w={};for(const [k,r] of Object.entries(W()))if(r.src==='mine')w[k]=r;
  const nodes=db.nodes.map(n=>{const c={...n};delete c.pub;delete c.pubEx;return c});
- expText=JSON.stringify({type:'ichimon-export',v:DV,db:{nodes,qs:db.qs,weak:w},ex});
- note=`${db.qs.length}問（分類・問題集 ${db.nodes.length}個、解説 ${Object.keys(ex).length}件）を書き出しました。下の「コピー」を押してください`;drawEx();
+ expText=JSON.stringify({type:'ichimon-export',v:DV,db:{nodes,qs:db.qs,weak:w},ex,qi});
+ note=`${db.qs.length}問（分類・問題集 ${db.nodes.length}個、解説 ${Object.keys(ex).length}件、問題の図 ${Object.keys(qi).length}件）を書き出しました。下の「コピー」を押してください`;drawEx();
 }
 async function doImport(text){
  let d;try{d=JSON.parse(text.trim())}catch(e){note='読み込めませんでした。書き出したデータを、最初から最後まで全部貼り付けてください';drawEx();return}
@@ -1271,15 +1544,62 @@ async function doImport(text){
  const map=new Map(),nid=id=>{if(!map.has(id))map.set(id,uid());return map.get(id)};
  const srcIds=new Set(d.db.nodes.map(n=>n.id));
  const nodes=d.db.nodes.filter(n=>n&&(n.t==='d'||n.t==='f')&&typeof n.n==='string').map(n=>{const c={id:nid(n.id),t:n.t,n:String(n.n).slice(0,200),p:n.p&&srcIds.has(n.p)?nid(n.p):null};if(n.d)c.d=String(n.d).slice(0,2000);if(n.t==='f')c.q=(Array.isArray(n.q)?n.q:[]).map(nid);return c});
- const qs=d.db.qs.filter(x=>x&&typeof x.q==='string'&&typeof x.a==='string').map(x=>{const c={id:nid(x.id),q:x.q,a:x.a};if(x.ord)c.ord=true;return c});
+ const qs=d.db.qs.filter(x=>x&&typeof x.q==='string'&&typeof x.a==='string').map(x=>{const c={id:nid(x.id),q:x.q,a:x.a};if(x.ord)c.ord=true;if(typeof x.c==='string'&&x.c.trim())c.c=x.c.trim().slice(0,300);return c});
  const qset=new Set(qs.map(x=>x.id));for(const n of nodes)if(n.q)n.q=n.q.filter(id=>qset.has(id));
  note='読み込んでいます…';drawEx();
- let exN=0;
- for(const [oid,html] of Object.entries(d.ex||{})){const id=map.get(oid);if(!id||!qset.has(id))continue;const h=clean(String(html));if(!h||isEmptyEx(h)||h.length>EX_MAX)continue;
-  try{await setDoc(doc(fs,'users',user.uid,'ex',id),{html:h,updatedAt:serverTimestamp()});qs.find(x=>x.id===id).ex=true;exN++}catch(e){console.error(e)}}
+ let exN=0,qiN=0;
+ const exIds=new Set([...Object.keys(d.ex||{}),...Object.keys(d.qi||{})]);
+ for(const oid of exIds){const id=map.get(oid);if(!id||!qset.has(id))continue;
+  let h=d.ex&&d.ex[oid]!=null?clean(String(d.ex[oid])):'';if(!h||isEmptyEx(h)||h.length>EX_MAX)h='';
+  const qi=d.qi&&okImg(d.qi[oid])?d.qi[oid]:'';if(!h&&!qi)continue;if(h.length+qi.length>DOC_MAX)continue;
+  try{await setDoc(doc(fs,'users',user.uid,'ex',id),{html:h,qimg:qi,updatedAt:serverTimestamp()});const x=qs.find(x=>x.id===id);if(h){x.ex=true;if(/<img/i.test(h))x.exi=true;exN++}if(qi){x.qi=true;qiN++}}catch(e){console.error(e)}}
  db.nodes.push(...nodes);db.qs.push(...qs);
  for(const r of Object.values(d.db.weak||{}))if(r&&r.src==='mine'&&map.has(r.id)&&qset.has(map.get(r.id))){const id=map.get(r.id);W()['mine:'+id]={src:'mine',id,flag:!!r.flag,miss:+r.miss||0,streak:+r.streak||0,t:+r.t||Date.now()}}
- impOpen=false;note=`${qs.length}問（分類・問題集 ${nodes.length}個、解説 ${exN}件）を読み込みました。「自分の問題」に追加されています`;commit();
+ impOpen=false;note=`${qs.length}問（分類・問題集 ${nodes.length}個、解説 ${exN}件、問題の図 ${qiN}件）を読み込みました。「自分の問題」に追加されています`;commit();
+}
+// ---- 利用の数字 ----
+// 使う人ごとに stats/{uid} = {first:はじめて使った時刻, last:最後に使った時刻, q:問題の数} を残す（中身のデータは入れない）
+// 管理者だけが stats をまとめて読める（firestore.rules）。公開中の問題集の数は public を数える
+let statsQ=null,statsAt=0,statsBusy=false;
+const tms=v=>v&&typeof v.toMillis==='function'?v.toMillis():(+v||0);
+async function touchStats(force){
+ const u=user;if(!u||!loaded||statsBusy)return;const q=db.qs.length;
+ if(!force&&q===statsQ&&Date.now()-statsAt<6*3600e3)return;
+ statsBusy=true;
+ try{const ref=doc(fs,'stats',u.uid);
+  if(statsQ===null){const s=await getDoc(ref);if(u!==user)return;if(!s.exists()){await setDoc(ref,{first:serverTimestamp(),last:serverTimestamp(),q});statsQ=q;statsAt=Date.now();return}}
+  await setDoc(ref,{last:serverTimestamp(),q},{merge:true});statsQ=q;statsAt=Date.now();
+ }catch(e){console.error(e)}finally{statsBusy=false}
+}
+let adm=null; // null：まだ数えていない、'loading'、'err'、または数えた結果
+async function doStats(){
+ adm='loading';drawEx();
+ try{
+  const s=await getDocs(collection(fs,'stats')),now=Date.now(),D=864e5,t=new Date(now),mStart=new Date(t.getFullYear(),t.getMonth(),1).getTime();
+  const xs=s.docs.map(d=>{const v=d.data();return {first:tms(v.first),last:tms(v.last),q:+v.q||0}});
+  const old=xs.filter(x=>x.first&&x.first<=now-7*D);
+  let pub=null;try{pub=(await getCountFromServer(collection(fs,'public'))).data().count}catch(e){console.error(e)}
+  adm={at:now,users:xs.length,newM:xs.filter(x=>x.first>=mStart).length,a7:xs.filter(x=>x.last>=now-7*D).length,a30:xs.filter(x=>x.last>=now-30*D).length,
+   ret:old.filter(x=>x.last>=x.first+7*D).length,retBase:old.length,q:xs.reduce((n,x)=>n+x.q,0),pub};
+ }catch(e){console.error(e);adm='err'}
+ drawEx();
+}
+function admHtml(){
+ if(!isAdmin())return '';
+ let h=`<div class="prof adm"><b>アプリ全体の数字</b><small>あなた（管理者）にだけ見えています。押した時点の数字をその場で数えます。</small>
+  <div class="btns"><button type="button" class="pri" data-stats${adm==='loading'?' disabled':''}>${adm&&adm!=='err'&&adm!=='loading'?'数え直す':'数える'}</button></div>`;
+ if(adm==='loading')h+='<p class="none">数えています…</p>';
+ else if(adm==='err')h+='<p class="err">数えられませんでした。権限ルール（firestore.rules）に、あなたのユーザーIDが入っているか確認してください。</p>';
+ else if(adm){const a=adm,d=new Date(a.at);
+  h+=`<table class="admt"><tbody>
+   <tr><th>登録者数</th><td><b>${a.users}</b>人</td><td>このアプリを開いてログインしたことのある人（今月はじめて：${a.newM}人）</td></tr>
+   <tr><th>1週間後も使っている人</th><td><b>${a.ret}</b>人</td><td>はじめて使ってから1週間以上たった ${a.retBase}人のうち、1週間後より後にも使った人${a.retBase?`（${Math.round(a.ret/a.retBase*100)}%）`:''}</td></tr>
+   <tr><th>公開中の問題集</th><td><b>${a.pub??'—'}</b>件</td><td>公開されている分類・問題集の数</td></tr>
+   <tr><th>問題の数（全体）</th><td><b>${a.q}</b>問</td><td>全員の自分の問題の合計</td></tr>
+   <tr><th>最近使った人</th><td><b>${a.a7}</b>人</td><td>この7日間（30日間では ${a.a30}人）</td></tr>
+  </tbody></table>
+  <small>${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} 時点の数字です。毎月の記録は、Google スプレッドシートに自動で書き込まれます。</small>`}
+ return h+'</div>';
 }
 function accView(){
  const nm=(myProf&&myProf.name)||db.name||'',ic=myProf&&myProf.icon||'';
@@ -1294,7 +1614,8 @@ function accView(){
   ${expText!==null?`<label>書き出したデータ（全部コピーして、読み込む側に貼り付けてください）<textarea id="expOut" readonly spellcheck="false" style="min-height:120px;font-size:13px;border:2px solid var(--ink);border-radius:10px;padding:8px;background:var(--bg)">${esc(expText)}</textarea></label><div class="btns"><button type="button" class="pri" data-expcopy>コピー</button></div>`:''}
   ${impOpen?`<label>読み込むデータを貼り付け<textarea id="impIn" spellcheck="false" style="min-height:120px;font-size:13px;border:2px solid var(--ink);border-radius:10px;padding:8px;background:var(--bg)" placeholder="書き出したデータをここに貼り付け"></textarea></label><div class="btns"><button type="button" class="pri" data-impgo>読み込む</button><button type="button" data-x="imp">やめる</button></div>`:''}
  </div>`;
- h+=`<p class="desc" style="border:0;padding:0">ログイン中：${esc((user&&user.email)||'')}</p>`;
+ h+=admHtml();
+ h+=`<p class="desc" style="border:0;padding:0">ログイン中：${esc((user&&user.email)||'')}<br><small>あなたのユーザーID：<code>${esc(user?user.uid:'')}</code> <button type="button" class="mini" data-copyuid>コピー</button></small></p>`;
  return h;
 }
 async function setIcon(icon){
@@ -1370,7 +1691,7 @@ function pubView(){
  h+=`<div class="tb"><button type="button" class="play" data-pplay="${n.id}"${n.q.length?'':' disabled'}>▶ この問題集を出題</button><button type="button" data-hidea aria-pressed="${hideA}">${hideA?'答えを表示':'答えを隠す'}</button><button type="button" data-copy="${pv.id}">リンクをコピー</button></div><ul class="ql${hideA?' hideA':''}">`;
  h+=n.q.map((id,qi)=>{const x=Q(st,id);if(!x)return'';const k=pv.id+':'+id,open=pexOpen.has(id);
   const wr=canWeak()?W()[wkey(pv.id,id)]:null;
-  return `<li style="display:block"><span class="qt"><b style="color:var(--sub);margin-right:8px">${qi+1}</b>${esc(x.q)}<small>${esc(listA(x))}</small>${parts(x.a).length>1?`<em class="k">完答（${x.ord?'順番どおり':'順不同'}）</em>`:''}${wr&&wr.miss?`<em class="wt m">間違えた ×${wr.miss}</em>`:''}</span>${canWeak()?`<span class="pwk">${wkBox('data-pflag',id,wr&&wr.flag)}${memBox('data-pmem',id,wr&&wr.mem)}</span>`:''}${x.ex?`<button type="button" class="pexb" data-pex="${id}">${open?'解説を閉じる':'解説を見る'}</button>${open?`<div class="exb"><div class="exc">${exCache.has(k)?(exCache.get(k)??'<p>解説が見つかりませんでした</p>'):'読み込み中…'}</div></div>`:''}`:''}</li>`}).join('')||'<li class="none" style="display:block">問題がありません。</li>';
+  return `<li style="display:block"><span class="qt"><b style="color:var(--sub);margin-right:8px">${qi+1}</b>${rb(x.q)}<small>${esc(listA(x))}</small>${parts(x.a).length>1?`<em class="k">完答（${x.ord?'順番どおり':'順不同'}）</em>`:''}${x.qi?'<em>図あり</em>':''}${x.hid||x.exh?'<em>図は作成者のみ</em>':''}${x.c?`<em>出典：${esc(x.c)}</em>`:''}${wr&&wr.miss?`<em class="wt m">間違えた ×${wr.miss}</em>`:''}</span>${canWeak()?`<span class="pwk">${wkBox('data-pflag',id,wr&&wr.flag)}${memBox('data-pmem',id,wr&&wr.mem)}</span>`:''}${x.ex?`<button type="button" class="pexb" data-pex="${id}">${open?'解説を閉じる':'解説を見る'}</button>${open?`<div class="exb"><div class="exc">${exCache.has(k)?(exCache.get(k)!=null?rbHtml(exCache.get(k)):'<p>解説が見つかりませんでした</p>'):'読み込み中…'}</div></div>`:''}`:''}</li>`}).join('')||'<li class="none" style="display:block">問題がありません。</li>';
  return h+'</ul>';
 }
 
@@ -1378,8 +1699,11 @@ function pubView(){
 $('libTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(tab===b.dataset.tab){if(tab==='mine'){cwd=null;openF=null;mk=ren=del=pubAsk=editQ=null}if(tab==='pub'){pv=null;pc=null}}tab=b.dataset.tab;note='';folAsk=null;rmAsk=null;layout();if(tab==='pub'&&!pv&&!pc&&(pubList===null||pubList==='err'))loadPubList();if(tab==='fol'&&folState!=='ok')loadFollows();drawEx()});
 $('ex').addEventListener('input',e=>{if(e.target.id==='pq'){pq=e.target.value;drawPList()}if(e.target.id==='mq'){mq=e.target.value;drawMRes()}});
 $('ex').addEventListener('toggle',e=>{if(e.target.id!=='bkD')return;bkOpen=e.target.open;if(bkOpen&&bk===null)loadBackups()},true);
-$('ex').addEventListener('input',e=>{if(e.target.id==='bulkIn')bulkText=e.target.value});
+$('ex').addEventListener('input',e=>{if(e.target.id==='apIn'){aiDraft=e.target.value;const dirty=aiDraft!==apSaved(),st=$('apSt');if(st){st.textContent=apStatus();st.classList.toggle('dirty',dirty)}const sv=$('apBox').querySelector('[data-apsave]');if(sv)sv.disabled=!dirty;const rs=$('apBox').querySelector('[data-apreset]');if(rs)rs.disabled=!(db.aiP||dirty);grow(e.target)}
+ if(e.target.id==='bulkIn')bulkText=e.target.value;if(e.target.id==='qIn')qPrev();if(e.target.id==='cIn'&&e.target.value.trim()){const p=$('srcPick');if(p)p.classList.remove('ask')}});
+function qPrev(){const t=$('qIn'),el=$('qPrev');if(!t||!el)return;const on=/《[^《》\n]+》/.test(t.value);el.hidden=!on;if(on)el.innerHTML='<span>表示：</span>'+rb(t.value)}
 $('ex').addEventListener('toggle',e=>{if(e.target.id==='bulkD')bulkOpen=e.target.open;if(e.target.id==='aiD')aiOpen=e.target.open},true);
+$('ex').addEventListener('change',e=>{if(e.target.id==='cpOk'){const b=$('ex').querySelector('[data-pubon]');if(b)b.disabled=!e.target.checked}});
 $('ex').addEventListener('change',async e=>{
  { // 苦手リストのチェックボックス
   const d=e.target.dataset||{};
@@ -1391,8 +1715,17 @@ $('ex').addEventListener('change',async e=>{
   if(d.pflag){const x=Q(pv.st,d.pflag);if(x){const r=recOf(x,pv.id);if(!!(r&&r.flag)!==e.target.checked)toggleFlag({...x,_title:pv.title},pv.id)}drawEx();return}
  }if(e.target.id==='icFile'){const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=await shrinkIcon(f);await setIcon(d)}catch(err){console.error(err);note='この画像は使えませんでした。別の画像を選んでください';drawEx()}return}if(e.target.id==='bulkAll'&&bulkRows){for(const x of bulkRows.ok)x.on=e.target.checked;for(const c of $('ex').querySelectorAll('[data-bsel]')){c.checked=e.target.checked;c.closest('tr').classList.toggle('off',!c.checked)}bulkSync();return}
   if(e.target.dataset&&e.target.dataset.bsel!==undefined&&bulkRows){const x=bulkRows.ok[+e.target.dataset.bsel];if(x){x.on=e.target.checked;e.target.closest('tr').classList.toggle('off',!x.on);bulkSync()}return}
+  if(e.target.id==='qimgFile'){const f=e.target.files[0];e.target.value='';if(!f||!/^image\//.test(f.type))return;try{qImgEdit=await shrinkImage(f);qImgDirty=true;drawQimgF();askSrc()}catch(err){console.error(err);say('この図は読み込めませんでした',true)}return}
   if(e.target.id==='bulkFile'){const f=e.target.files[0];e.target.value='';if(!f)return;bulkOpen=true;
-  try{const r=await readBulkFile(f);bulkText=typeof r==='string'?r.replace(/\r\n?/g,'\n'):tableToText(r);$('bulkIn').value=bulkText;grow($('bulkIn'));bulkRows=rowsToQs(typeof r==='string'?textToRows(r):r);drawBulkPrev()}
+  try{const r=await readBulkFile(f);bulkText=typeof r==='string'?r.replace(/\r\n?/g,'\n'):tableToText(r);$('bulkIn').value=bulkText;grow($('bulkIn'));
+   bulkImgs=null;bulkImgText=null;bulkWarn=typeof r==='string'?null:r.warn||null;
+   if(r.imgs&&r.imgs.size){
+    // 図を縮めて data URL にする（数が多いと少し時間がかかる）
+    const all=[...r.imgs.values()].reduce((n,v)=>n+v.q.length+v.ex.length,0);let done=0,fail=0;bulkImgs=new Map();
+    for(const [row,v] of r.imgs){const o={q:[],ex:[]};for(const k of ['q','ex'])for(const b of v[k]){$('bulkPrev').innerHTML=`<p class="none">図を読み込んでいます…（${++done}/${all}）</p>`;try{o[k].push(await shrinkImage(b))}catch(err){fail++}}bulkImgs.set(row,o)}
+    if(fail)(bulkWarn=bulkWarn||[]).push(`読み込めなかった図が ${fail}個ありました。`);
+    bulkImgText=bulkText}
+   bulkRows=rowsToQs(typeof r==='string'?textToRows(r):r,bulkImgs);bulkRows.warn=bulkWarn;drawBulkPrev()}
   catch(err){console.error(err);const m=err.message==='old'?'古い形式（.xls / .doc）は読めません。Excel・Word で「名前を付けて保存」から .xlsx / .docx にしてください':err.message==='big'?'ファイルが大きすぎます（20MBまで）':'このファイルは読み込めませんでした。表をコピーして貼り付けてみてください';bulkRows=null;$('bulkPrev').innerHTML=`<p class="err">${esc(m)}</p>`}
   return}if(e.target.id==='ordIn'){numberAnswers();return}if(e.target.id==='exFile'){const f=e.target.files[0];e.target.value='';exInsertImage(f);return}if(e.target.id==='dsOn'){$('dsIn').hidden=!e.target.checked;if(e.target.checked){$('dsIn').focus();grow($('dsIn'))}}});
 $('ex').addEventListener('click',async e=>{
@@ -1420,6 +1753,8 @@ $('ex').addEventListener('click',async e=>{
  if('acc' in d){tab='acc';note='';layout();drawEx();return}
  if('upicon' in d){$('icFile').click();return}
  if('exp' in d){doExport();return}
+ if('stats' in d){doStats();return}
+ if('copyuid' in d){try{await navigator.clipboard.writeText(user.uid);b.textContent='コピーしました';setTimeout(()=>{if(b.isConnected)b.textContent='コピー'},2000)}catch(err){}return}
  if('expcopy' in d){const t=$('expOut');try{await navigator.clipboard.writeText(t.value);note='コピーしました。読み込む側の「読み込む」に貼り付けてください'}catch(err){t.focus();t.select();note='自動でコピーできませんでした。選択された文字を command＋C（Ctrl＋C）でコピーしてください'}drawEx();if(!note.startsWith('コピーしました')){const t2=$('expOut');t2.focus();t2.select()}return}
  if('impopen' in d){impOpen=true;expText=null;drawEx();$('impIn').focus();return}
  if('impgo' in d){doImport($('impIn').value);return}
@@ -1441,7 +1776,7 @@ $('ex').addEventListener('click',async e=>{
  if('play' in d){playFrom('mine',d.play||null);return}
  if(d.ren){ren=d.ren;mk=del=pubAsk=null;drawEx();const el=$('nmIn');el.focus();el.select();return}
  if(d.pubset){pubAsk=d.pubset;mk=ren=del=null;drawEx();return}
- if(d.pubon){const n=node(db,d.pubon),ni=$('pubNm');if(ni){const nm=ni.value.trim();if(!nm){ni.focus();return}try{await saveProfile(nm,myProf&&myProf.icon)}catch(err){console.error(err);note='表示名を保存できませんでした';drawEx();return}}n.pub=uid();n.pubEx=[];pubAsk=n.id;note=`「${n.n}」を公開しました`;pubList=null;commit();return}
+ if(d.pubon){if($('cpOk')&&!$('cpOk').checked){$('cpOk').focus();return}const n=node(db,d.pubon),ni=$('pubNm');if(ni){const nm=ni.value.trim();if(!nm){ni.focus();return}try{await saveProfile(nm,myProf&&myProf.icon)}catch(err){console.error(err);note='表示名を保存できませんでした';drawEx();return}}n.pub=uid();n.pubEx=[];pubAsk=n.id;note=`「${n.n}」を公開しました`;pubList=null;commit();return}
  if(d.puboff){const n=node(db,d.puboff),pid=n.pub,ex=n.pubEx||[];delete n.pub;delete n.pubEx;pubAsk=null;note=`「${n.n}」を非公開にしました`;pubList=null;commit();unpublish(pid,ex);return}
  if(d.del){del=d.del;mk=ren=pubAsk=null;drawEx();return}
  if(d.delok){const n=node(db,d.delok);const gone=db.nodes.filter(x=>isUnder(db,x.id,n.id));const pids=gone.filter(x=>x.pub).map(x=>[x.pub,x.pubEx||[]]);const ids=new Set(gone.map(x=>x.id));db.nodes=db.nodes.filter(x=>!ids.has(x.id));gc();del=null;note=`「${n.n}」を削除しました`;commit();pids.forEach(([p,ex])=>unpublish(p,ex));return}
@@ -1450,9 +1785,23 @@ $('ex').addEventListener('click',async e=>{
  if(d.up||d.down){const f=node(db,openF),id=d.up||d.down,k=f.q.indexOf(id),j=d.up?k-1:k+1;if(k<0||j<0||j>=f.q.length)return;[f.q[k],f.q[j]]=[f.q[j],f.q[k]];save();
   const ul=$('ex').querySelector('.ql');ul.innerHTML=qlBody(f);const nb=ul.querySelector(`[data-${d.up?'up':'down'}="${id}"]`);(nb&&!nb.disabled?nb:ul.querySelector(`[data-ed="${id}"]`)).focus();return}
  if(d.ed){editQ=d.ed;say('編集中：直すと、この問題が入っているすべての問題集に反映されます');drawEx();$('qIn').focus();const x=Q(db,editQ);if(x&&x.ex){$('exBox').hidden=false;$('exOpen').hidden=true;$('exIn').innerHTML='読み込み中…';$('exIn').contentEditable='false';const id=x.id;getEx('mine',id).then(h=>{if(editQ!==id)return;$('exIn').innerHTML=h||'';$('exIn').contentEditable='true';exSize()}).catch(err=>{console.error(err);if(editQ===id){$('exIn').textContent='解説を読み込めませんでした';}})}return}
+ if(d.citeset){const x=Q(db,d.sid);if(!x)return;const k=SRCS.find(s=>s[0]===d.citeset);if(!k)return;
+  if(d.citeset==='free'){const inp=$('ex').querySelector(`[data-citeq="${d.sid}"]`);if(inp){inp.value=k[2];inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}return}
+  x.c=k[2];save();const n=node(db,pubAsk);if(n)drawCpWarn(n);return}
+ if(d.citeok||d.citeown){const id=d.citeok||d.citeown,x=Q(db,id);if(!x)return;const inp=$('ex').querySelector(`[data-citeq="${id}"]`);
+  const v=d.citeown?'自作':(inp?inp.value:'').trim().replace(/\s+/g,' ').slice(0,300);if(!v){if(inp)inp.focus();return}
+  x.c=v;save();const n=node(db,pubAsk);if(n)drawCpWarn(n);return}
+ if('backquiz' in d){backToQuiz();return}
+ if('ruby' in d){const t=$('qIn');if(!t)return;const a=t.selectionStart,b=t.selectionEnd,v=t.value,sel=v.slice(a,b);const ins=sel?`｜${sel}《》`:'《》';t.value=v.slice(0,a)+ins+v.slice(b);const pos=a+ins.length-1;t.focus();t.setSelectionRange(pos,pos);grow(t);qPrev();return}
+ if(d.srcset){const k=SRCS.find(s=>s[0]===d.srcset),inp=$('cIn');if(!k||!inp)return;inp.value=k[2];$('srcPick').classList.remove('ask');
+  if(d.srcset==='free'){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}
+  if(d.srcset==='book'){const t='「自分用のみ」の図は、問題集を公開しても、ほかの人には表示されません（あなたには表示されます）';say(t);const m=$('addMsg');if(m){m.textContent=t;m.className=''}}return}
+ if('qimgadd' in d){$('qimgFile').click();return}
+ if('qimgdel' in d){qImgEdit=null;qImgDirty=true;drawQimgF();return}
  if(d.rm){const f=node(db,openF);f.q=f.q.filter(id=>id!==d.rm);if(editQ===d.rm)editQ=null;gc();say('');commit();return}
  if('exopen' in d){$('exBox').hidden=false;$('exOpen').hidden=true;$('exIn').focus();exSize();return}
  if('exclear' in d){$('exIn').innerHTML='';exSize();$('exIn').focus();return}
+ if('exruby' in d){exRestore();const sel=String(getSelection());document.execCommand('insertText',false,sel?`｜${sel}《》`:'《》');const s2=getSelection();if(s2.rangeCount){s2.modify('move','backward','character')}exSize();return}
  if(d.cmd){exRestore();document.execCommand(d.cmd,false,null);exSize();return}
  if(d.color){exRestore();document.execCommand('styleWithCSS',false,false);document.execCommand('foreColor',false,d.color);exSize();return}
  if(d.size){exRestore();document.execCommand('styleWithCSS',false,false);document.execCommand('fontSize',false,d.size);exSize();return}
@@ -1460,25 +1809,44 @@ $('ex').addEventListener('click',async e=>{
  if(d.pex){const id=d.pex,k=pv.id+':'+id;if(pexOpen.has(id))pexOpen.delete(id);else{pexOpen.add(id);if(!exCache.has(k)){getEx(pv.id,id).catch(err=>{console.error(err);exCache.set(k,null)}).finally(()=>{if(pv)drawEx()})}}drawEx();return}
  if('addans' in d){const v=getA();v.push('');setAnswers(v,$('ordIn').checked);const ts=$('aWrap').querySelectorAll('textarea');ts[ts.length-1].focus();return}
  if(d.delans){const v=getA();v.splice(+d.delans,1);setAnswers(v.length?v:[''],$('ordIn').checked);return}
- if('rulecopy' in d){const el=$('ex').querySelector('.apbox pre'),t=AI_PROMPT;
+ if('apsave' in d){const t=$('apIn').value;if(!t.trim()){say('プロンプトが空です',true);return}apSet(t.replace(/\s+$/,''));const st=$('apSt');if(st)st.textContent='保存しました';return}
+ if('apundo' in d){const h=apHist();if(!h.length)return;const prev=h[0];db.aiPh=h.slice(1);if(prev)db.aiP=prev;else delete db.aiP;aiDraft=null;save();drawAp();const st=$('apSt');if(st)st.textContent=prev?'一つ前のプロンプトに戻しました':'一つ前（初期のプロンプト）に戻しました';return}
+ if('apreset' in d){apSet(null);const st=$('apSt');if(st)st.textContent='初期のプロンプトに戻しました';return}
+ if('rulecopy' in d){const el=$('apIn'),t=el?el.value:apSaved();
   try{await navigator.clipboard.writeText(t);b.textContent='コピーしました';setTimeout(()=>{if(b.isConnected)b.textContent='コピー'},2000)}
-  catch(err){const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent='選択した文字を command＋C でコピー'}
+  catch(err){if(el){el.focus();el.select()}b.textContent='選択した文字を command＋C でコピー'}
   return}
  if('bulkopen' in d){bulkOpen=true;const el=$('bulkD');if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})}return}
  if('bfile' in d){$('bulkFile').click();return}
- if('bulk' in d){bulkText=$('bulkIn').value;bulkOpen=true;if(!bulkText.trim()){bulkRows=null;drawBulkPrev();$('bulkIn').focus();return}bulkRows=rowsToQs(textToRows(bulkText));drawBulkPrev();return}
+ if('bulk' in d){bulkText=$('bulkIn').value;bulkOpen=true;if(!bulkText.trim()){bulkRows=null;drawBulkPrev();$('bulkIn').focus();return}
+  const keep=bulkImgs&&bulkText===bulkImgText;
+  bulkRows=rowsToQs(textToRows(bulkText),keep?bulkImgs:null);
+  bulkRows.warn=keep?bulkWarn:(bulkImgs?['文字を書きかえたので、ファイルから読み込んだ図は外れました。図も入れたいときは、もう一度ファイルを選んでください。']:null);
+  if(!keep){bulkImgs=null;bulkImgText=null;bulkWarn=null}drawBulkPrev();return}
  if('bulkgo' in d){bulkAdd();return}
- if('bulkx' in d){bulkRows=null;bulkText='';$('bulkIn').value='';drawBulkPrev();return}
+ if('bulkx' in d){bulkRows=null;bulkText='';bulkImgs=null;bulkImgText=null;bulkWarn=null;$('bulkIn').value='';drawBulkPrev();return}
  if(d.bk){bkAsk=d.bk;drawEx();return}
- if(d.bkok){const b=bk.find(x=>x.id===d.bkok);try{const before=new Map(db.nodes.filter(n=>n.pub).map(n=>[n.pub,n.pubEx||[]]));db=upgrade(JSON.parse(b.data));const after=new Set(db.nodes.filter(n=>n.pub).map(n=>n.pub));lastPub={};cwd=openF=null;bkAsk=null;exCache.clear();note=`${b.id} の状態に戻しました`;commit();[...before].filter(([p])=>!after.has(p)).forEach(([p,ex])=>unpublish(p,ex))}catch(err){console.error(err);note='このバックアップは読み込めませんでした';drawEx()}return}
+ if(d.bkok){const b=bk.find(x=>x.id===d.bkok);try{const before=new Map(db.nodes.filter(n=>n.pub).map(n=>[n.pub,n.pubEx||[]]));db=upgrade(JSON.parse(b.data));const after=new Set(db.nodes.filter(n=>n.pub).map(n=>n.pub));lastPub={};cwd=openF=null;bkAsk=null;exCache.clear();qiCache.clear();note=`${b.id} の状態に戻しました`;commit();[...before].filter(([p])=>!after.has(p)).forEach(([p,ex])=>unpublish(p,ex))}catch(err){console.error(err);note='このバックアップは読み込めませんでした';drawEx()}return}
 });
-async function saveEx(x,html){
- const u=user;
- if(html){
-  await setDoc(doc(fs,'users',u.uid,'ex',x.id),{html,updatedAt:serverTimestamp()});x.ex=true;exCache.set('mine:'+x.id,html);
-  for(const n of db.nodes)if(n.pub&&(n.pubEx||[]).includes(x.id)){await setDoc(doc(fs,'public',n.pub,'ex',x.id),{html,updatedAt:serverTimestamp()});exCache.delete(n.pub+':'+x.id)}
- }else if(x.ex){await deleteDoc(doc(fs,'users',u.uid,'ex',x.id));delete x.ex;exCache.delete('mine:'+x.id)}
+// 解説（html）と問題の図（qimg）を保存する。upd に入れたものだけ書きかえ、'' は消す
+async function saveExDoc(x,upd){
+ const u=user,ref=doc(fs,'users',u.uid,'ex',x.id);
+ const cur=(x.ex||x.qi)&&!('html' in upd&&'qimg' in upd)?await getExDoc('mine',x.id):{html:null,qimg:null};
+ const html='html' in upd?upd.html:(x.ex?cur.html||'':''),qimg='qimg' in upd?upd.qimg:(x.qi?cur.qimg||'':'');
+ if(html.length+qimg.length>DOC_MAX)throw new Error('too-big');
+ const pubs=db.nodes.filter(n=>n.pub&&(n.pubEx||[]).includes(x.id)).map(n=>n.pub);
+ if(!html&&!qimg){
+  if(x.ex||x.qi){await deleteDoc(ref);for(const p of pubs){await deleteDoc(doc(fs,'public',p,'ex',x.id))}}
+  delete x.ex;delete x.qi;delete x.exi;
+ }else{
+  const body={html,qimg,updatedAt:serverTimestamp()};await setDoc(ref,body);
+  for(const p of pubs)await setDoc(doc(fs,'public',p,'ex',x.id),pubExBody(x,body));
+  if(html)x.ex=true;else delete x.ex;if(qimg)x.qi=true;else delete x.qi;if(html)x.exi=/<img/i.test(html);else delete x.exi;
+ }
+ exCache.set('mine:'+x.id,html||null);qiCache.set('mine:'+x.id,qimg||null);
+ for(const p of pubs){exCache.delete(p+':'+x.id);qiCache.delete(p+':'+x.id)}
 }
+const saveEx=(x,html)=>saveExDoc(x,{html});
 let exRange=null;
 document.addEventListener('selectionchange',()=>{const ed=$('exIn'),s=getSelection();if(ed&&s.rangeCount&&ed.contains(s.anchorNode))exRange=s.getRangeAt(0).cloneRange()});
 function exRestore(){const ed=$('exIn');if(!ed)return;ed.focus();if(exRange&&ed.contains(exRange.startContainer)){const s=getSelection();s.removeAllRanges();s.addRange(exRange)}}
@@ -1486,12 +1854,31 @@ function exSize(){const ed=$('exIn');if(!ed||!$('exSz'))return;const n=new Blob(
 async function exInsertImage(file){
  if(!file||!/^image\//.test(file.type))return;
  $('exSz').textContent='図を縮めています…';
- try{const d=await shrinkImage(file);exRestore();document.execCommand('insertImage',false,d);}
+ try{const d=await shrinkImage(file);exRestore();const before=new Set($('exIn').querySelectorAll('img'));document.execCommand('insertImage',false,d);const ni=[...$('exIn').querySelectorAll('img')].find(im=>!before.has(im));if(ni){ni.dataset.w=autoW(await dimsOf(d));imgSelect(ni);askSrc();const bar=$('imgBar');if(bar&&!bar.querySelector('.auto'))bar.insertAdjacentHTML('beforeend','<small class="auto">図の形に合わせて、おすすめの大きさにしました</small>')}}
  catch(e){console.error(e);$('exSz').textContent='この図は読み込めませんでした';return}
  exSize();
 }
-$('ex').addEventListener('mousedown',e=>{if(e.target.closest('.extb button'))e.preventDefault()});
-$('ex').addEventListener('input',e=>{if(e.target.id==='exIn')exSize()});
+// 解説の図をクリックすると選ばれ、大きさ（小・中・大・元の大きさ）を変えられる
+let selImg=null;
+function imgSelect(im){
+ if(selImg&&selImg!==im)selImg.classList.remove('imsel');
+ selImg=im&&im.isConnected?im:null;const bar=$('imgBar');if(!bar)return;
+ if(!selImg){bar.hidden=true;const a=bar.querySelector('.auto');if(a)a.remove();return}
+ selImg.classList.add('imsel');bar.hidden=false;
+ const w=selImg.dataset.w||'';for(const b of bar.querySelectorAll('[data-imgw]'))b.setAttribute('aria-pressed',b.dataset.imgw===w?'true':'false');
+}
+$('ex').addEventListener('click',e=>{
+ const ed=$('exIn');if(!ed)return;
+ if(e.target.tagName==='IMG'&&ed.contains(e.target)&&ed.contentEditable==='true'){imgSelect(e.target);return}
+ const b=e.target.closest&&e.target.closest('[data-imgw],[data-imgdel]');
+ if(b&&selImg){
+  if('imgdel' in b.dataset){selImg.remove();imgSelect(null)}
+  else{if(b.dataset.imgw)selImg.dataset.w=b.dataset.imgw;else delete selImg.dataset.w;imgSelect(selImg);const a=$('imgBar').querySelector('.auto');if(a)a.remove()}
+  exSize();return}
+ if(!b&&selImg&&!(e.target.closest&&e.target.closest('#imgBar')))imgSelect(null);
+});
+$('ex').addEventListener('mousedown',e=>{if(e.target.closest('.extb button,.imgbar button'))e.preventDefault()});
+$('ex').addEventListener('input',e=>{if(e.target.id==='exIn'){exSize();if(selImg&&!selImg.isConnected)imgSelect(null)}});
 $('ex').addEventListener('paste',e=>{
  if(e.target.closest&&!e.target.closest('#exIn'))return;
  e.preventDefault();const cd=e.clipboardData;
@@ -1499,9 +1886,31 @@ $('ex').addEventListener('paste',e=>{
  if(f){exInsertImage(f);return}
  document.execCommand('insertText',false,cd.getData('text/plain'));
 });
-const gc=()=>{const used=new Set(db.nodes.flatMap(n=>n.t==='f'?n.q:[]));db.qs=db.qs.filter(x=>used.has(x.id));const w=W();for(const k of Object.keys(w))if(w[k].src==='mine'&&!used.has(w[k].id))delete w[k]};
+// ごみ箱の中で30日たったものの解説や図を、データベースから消す。バックアップから戻して問題が戻っていたら、ごみ箱から外すだけ
+// 前の版で消した問題の解説や図はごみ箱に入っていないので、最初の1回だけ探してごみ箱に入れる
+async function purgeTrash(){
+ const u=user;if(!u)return;let ch=false;const have=new Set(db.qs.map(x=>x.id));
+ try{
+  if(!db.trashInit){const s=await getDocs(collection(fs,'users',u.uid,'ex'));if(u!==user)return;const known=new Set((db.trash||[]).map(r=>r.id));
+   const add=s.docs.map(d=>d.id).filter(id=>!have.has(id)&&!known.has(id));if(add.length)db.trash=(db.trash||[]).concat(add.map(id=>({id,t:Date.now()})));db.trashInit=1;ch=true}
+  const keep=[],lim=Date.now()-TRASH_DAYS*864e5;
+  for(const r of db.trash||[]){
+   if(have.has(r.id)){ch=true;continue}
+   if(r.t<lim){try{await deleteDoc(doc(fs,'users',u.uid,'ex',r.id));exCache.delete('mine:'+r.id);qiCache.delete('mine:'+r.id);ch=true}catch(e){console.error(e);keep.push(r)}}
+   else keep.push(r)}
+  if(u!==user)return;
+  if(ch){if(keep.length)db.trash=keep;else delete db.trash;save()}
+ }catch(e){console.error(e)}
+}
+// どの問題集にも入っていない問題を消す。解説や図（users/{uid}/ex/{問題id}）は、すぐには消さず「ごみ箱」(db.trash)に入れ、
+// 30日たってから消す（そのあいだはバックアップから戻せば解説や図も戻る）
+const TRASH_DAYS=30;
+const gc=()=>{const used=new Set(db.nodes.flatMap(n=>n.t==='f'?n.q:[]));
+ const gone=db.qs.filter(x=>!used.has(x.id)&&(x.ex||x.qi));if(gone.length){db.trash=(db.trash||[]).concat(gone.map(x=>({id:x.id,t:Date.now()})))}
+ db.qs=db.qs.filter(x=>used.has(x.id));const w=W();for(const k of Object.keys(w))if(w[k].src==='mine'&&!used.has(w[k].id))delete w[k]};
 $('ex').addEventListener('keydown',e=>{
  if(e.key!=='Enter')return;const t=e.target;
+ if(t.dataset&&t.dataset.citeq){e.preventDefault();if(!ime(e))$('ex').querySelector(`[data-citeok="${t.dataset.citeq}"]`).click();return}
  if(t.id==='qIn'){e.preventDefault();if(!ime(e))$('aWrap').querySelector('textarea').focus();return}
  if(t.classList.contains('aIn')){e.preventDefault();if(ime(e))return;const ts=[...$('aWrap').querySelectorAll('textarea')],k=ts.indexOf(t);if(k<ts.length-1)ts[k+1].focus();else $('addF').requestSubmit();return}
  if((t.id==='nmIn'||t.id==='pubNm'||t.id==='pq'||t.id==='mq')&&ime(e))e.preventDefault();
@@ -1524,17 +1933,20 @@ $('ex').addEventListener('submit',e=>{
   const err=(t,el)=>{say(t,true);$('addMsg').textContent=t;$('addMsg').className='err';el.focus()};
   if(!q)return err('問題を入力してください',$('qIn'));
   if(!ans.length||ans.length<raw.length)return err(raw.length>1?'空いている答えの欄があります（いらない欄は × で消してください）':'答えを入力してください',$('aWrap').querySelector('textarea'));
+  const cite=($('cIn')?$('cIn').value:'').trim().replace(/\s+/g,' ').slice(0,300);
   const a=ans.join('+'),ord=ans.length>1&&$('ordIn').checked,kind=ans.length>1?`（完答・${ord?'順番どおり':'順不同'}）`:'';
   const exOpen=!$('exBox').hidden&&$('exIn').contentEditable==='true',html=exOpen?clean($('exIn').innerHTML):null;
   if(html&&html.length>EX_MAX)return err('解説が大きすぎます。図を減らすか、小さい図にしてください',$('exIn'));
   const fileId=openF,editing=editQ,x=editing?Q(db,editing):{id:uid(),q,a};
   $('addGo').disabled=true;say('保存中…');$('addMsg').textContent='保存中…';$('addMsg').className='';
   (async()=>{
-   try{if(exOpen)await saveEx(x,isEmptyEx(html)?'':html)}
-   catch(e2){console.error(e2);$('addGo').disabled=false;return err('解説を保存できませんでした。通信を確認してください',$('exIn'))}
-   x.q=q;x.a=a;if(ord)x.ord=true;else delete x.ord;
+   const upd={};if(exOpen)upd.html=isEmptyEx(html)?'':html;if(qImgDirty)upd.qimg=qImgEdit||'';
+   try{if(Object.keys(upd).length)await saveExDoc(x,upd)}
+   catch(e2){console.error(e2);$('addGo').disabled=false;return err(e2.message==='too-big'?'解説と問題の図をあわせた大きさが大きすぎます。図を減らすか、小さくしてください':'解説や図を保存できませんでした。通信を確認してください',exOpen?$('exIn'):$('qIn'))}
+   qImgEdit=null;qImgDirty=false;qImgFor=null;
+   x.q=q;x.a=a;if(ord)x.ord=true;else delete x.ord;if(cite)x.c=cite;else delete x.c;
    if(editing){editQ=null;say('更新しました'+kind)}
-   else{db.qs.push(x);node(db,fileId).q.push(x.id);say(`追加しました${kind}${x.ex?'（解説つき）':''}（${node(db,fileId).q.length}問目）`)}
+   else{db.qs.push(x);node(db,fileId).q.push(x.id);say(`追加しました${kind}${x.qi?'（図つき）':''}${x.ex?'（解説つき）':''}（${node(db,fileId).q.length}問目）`)}
    commit();if($('qIn'))$('qIn').focus();
   })();
  }
@@ -1594,8 +2006,8 @@ function openPick(){
 }
 function drawPick(){
  const f=node(db,openF),src=$('dlgSrc').value||null,qq=norm($('dlgQ').value);
- shown=qidsUnder(db,src).filter(id=>!f.q.includes(id)).filter(id=>{const x=Q(db,id);return x&&(!qq||norm(x.q+' '+x.a).includes(qq))});
- $('dlgList').innerHTML=shown.length?shown.map(id=>{const x=Q(db,id);return `<li><label><input type="checkbox" data-k="${id}"${dp.has(id)?' checked':''}><span>${esc(x.q)}<small>${esc(listA(x))}</small><em>${esc(refs(db,id).map(r=>pathTxt(db,r.id)).join('、'))}</em></span></label></li>`}).join(''):'<li class="none">入れられる問題がありません（この問題集にすでにある問題は表示されません）</li>';
+ shown=qidsUnder(db,src).filter(id=>!f.q.includes(id)).filter(id=>{const x=Q(db,id);return x&&(!qq||norm(plainQ(x.q)+' '+x.q+' '+x.a).includes(qq))});
+ $('dlgList').innerHTML=shown.length?shown.map(id=>{const x=Q(db,id);return `<li><label><input type="checkbox" data-k="${id}"${dp.has(id)?' checked':''}><span>${rb(x.q)}<small>${esc(listA(x))}</small><em>${esc(refs(db,id).map(r=>pathTxt(db,r.id)).join('、'))}</em></span></label></li>`}).join(''):'<li class="none">入れられる問題がありません（この問題集にすでにある問題は表示されません）</li>';
  $('dlgAll').checked=shown.length>0&&shown.every(id=>dp.has(id));
  $('dlgOk').textContent=`選んだ${dp.size}問を入れる`;$('dlgOk').disabled=!dp.size;
 }
@@ -1683,9 +2095,12 @@ async function loadUser(u){
  if(/^#(m-|mine|rev|fol|acc)/.test(location.hash))applyHashFor(location.hash); // 再読み込みしても同じ画面に戻る
  layout();drawScope();drawEx();newGame();
  loadFollows();
+ setTimeout(purgeTrash,3000);
+ statsQ=null;adm=null;setTimeout(()=>touchStats(true),2000);
 }
 $('bReload').addEventListener('click',()=>{$('bReload').hidden=true;$('loadT').textContent='読み込み中…';if(user)loadUser(user)});
 onAuthStateChanged(auth,u=>{
+ aiDraft=null;
  authReady=true;
  if(!u){user=null;loaded=false;guest=true;db={v:DV,nodes:[],qs:[]};myProf=null;mq='';if(tab==='acc'||tab==='rev')tab='pub';following=new Map();followers=[];folState=null;folFeed=null;pFilter='all';folAsk=null;rmAsk=null;if(tab==='fol')tab='pub';pending=false;clearTimeout(saveTimer);$('lPw').value='';
   if(scope&&scope.st==='mine')scope=null;layout();drawScope();if(!$('lib').hidden){drawEx();newGame()}return}
@@ -1718,6 +2133,7 @@ function applyHash(){
  const h=location.hash;
  if(h===lastSetHash){lastSetHash=null;return} // 自分で書き換えた分
  lastSetHash=null;let m;
+ if(retCtx&&h!=='#m-'+retCtx.file){retCtx=null;setTimeout(refreshCur,0)}
  if(m=h.match(/^#p-([A-Za-z0-9]+)(?:-([A-Za-z0-9]+))?$/)){if(!user)guest=true;if(pv&&pv.id===m[1]){tab='pub';pc=null;setPvNode(m[2])}else{openPub(m[1],false,m[2]);return}}
  else if(m=h.match(/^#c-([A-Za-z0-9_]+)$/)){if(!user)guest=true;if(!(pc&&pc.uid===m[1])){openCreator(m[1],'');return}tab='pub';pv=null}
  else if(h==='#pub'){tab='pub';pv=null;pc=null;if(pubList===null)loadPubList()}
