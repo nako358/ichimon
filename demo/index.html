@@ -663,7 +663,10 @@ const subtree=(st,id)=>{
 };
 // 公開用：出典が「自分用のみ」の問題は、図を公開側に入れない（hid：問題文の図を隠した、exh：解説の図を隠した）
 const HIDTXT='［この図は作成者だけが見られます（著作権のため）］';
-const pubTree=(st,id)=>{const t=subtree(st,id);t.qs=t.qs.map(q=>{if(!isPrivSrc(q.c))return q;const c={...q};if(c.qi){c.hid=1;delete c.qi}if(c.exi)c.exh=1;return c});return t};
+// copied：公開側に解説・図のコピーが済んでいる問題の id。まだの問題は「解説あり」「図あり」の印を付けない
+// （先に印だけが公開されて、開いた人に「解説が見つかりませんでした」と出るのを防ぐ）
+const pubTree=(st,id,copied)=>{const t=subtree(st,id);t.qs=t.qs.map(q=>{let c=q;if(copied&&(q.ex||q.qi)&&!copied.has(q.id)){c={...q};delete c.ex;delete c.qi;delete c.exi}
+ if(!isPrivSrc(c.c))return c;c={...c};if(c.qi){c.hid=1;delete c.qi}if(c.exi)c.exh=1;return c});return t};
 const pubExBody=(x,d)=>{const priv=isPrivSrc(x&&x.c);return {html:priv?String(d.html||'').replace(/<img\b[^>]*>/gi,`<p>${HIDTXT}</p>`):(d.html||''),qimg:priv?'':(d.qimg||''),updatedAt:serverTimestamp()}};
 
 // ---- 状態 ----
@@ -882,7 +885,12 @@ async function showEx(x){
  const src=x._src?x._src:scope&&scope.st!=='mine'?scope.pid:'mine';
  if(src==='mine'&&!user){$('exp').innerHTML=citeHtml(x);return}
  $('exp').innerHTML='<div class="exb"><div class="exh">解説</div><div class="exc">読み込み中…</div></div>'+citeHtml(x);
- try{const h=await getEx(src,x.id);if(cur!==x||phase!=='done')return;$('exp').querySelector('.exc').innerHTML=h!=null?rbHtml(h):'解説が見つかりませんでした'}
+ try{const h=await getEx(src,x.id);if(cur!==x||phase!=='done')return;
+  if(h==null){
+   // 自分の問題で解説の本体がないときは、「解説あり」の印を外して直しておく
+   if(src==='mine'){const q=Q(db,x.id);if(q&&q.ex){const qi=await getQi('mine',x.id);if(!qi){delete q.ex;delete q.exi;save();if(tab==='mine'&&openF)drawEx()}}if(x!==q)delete x.ex;$('exp').innerHTML=citeHtml(x);return}
+   $('exp').querySelector('.exc').textContent='解説を読み込めませんでした。作成者が公開し直したり非公開にしたりした直後かもしれません。少したってから開き直してください。';return}
+  $('exp').querySelector('.exc').innerHTML=rbHtml(h)}
  catch(e){console.error(e);if(cur===x)$('exp').querySelector('.exc').textContent='解説を読み込めませんでした'}
 }
 function next(){i++;if(i<deck.length){show();focusInp()}else finish()}
@@ -960,20 +968,21 @@ async function flush(){
  try{
   if(loadedJson&&backupDay!==today()){const ref=doc(fs,'users',u.uid,'backups',today());const s=await getDoc(ref);if(!s.exists())await setDoc(ref,{data:loadedJson,at:serverTimestamp()});backupDay=today()}
   await setDoc(doc(fs,'users',u.uid),{data,v:DV,updatedAt:serverTimestamp()});
-  for(const n of db.nodes.filter(n=>n.pub)){
-   const body=JSON.stringify(pubTree(db,n.id)),key=n.n+'\n'+(n.d||'')+'\n'+pubName()+'\n'+body;
+  for(const n of db.nodes.filter(n=>n.pub&&!unpubbing.has(n.pub))){
+   if(!n.pub||unpubbing.has(n.pub))continue;
+   const body=JSON.stringify(pubTree(db,n.id,new Set(n.pubEx||[]))),key=n.n+'\n'+(n.d||'')+'\n'+pubName()+'\n'+body;
    if(lastPub[n.pub]===key)continue;
    await setDoc(doc(fs,'public',n.pub),{owner:u.uid,ownerName:pubName(),title:n.n,desc:n.d||'',kind:n.t,count:qidsUnder(db,n.id).length,data:body,v:DV,updatedAt:serverTimestamp()});
    lastPub[n.pub]=key;
   }
   // 公開中の分類・問題集に入っている解説を、公開側にもコピー（足りないものを足し、いらないものを消す）
   let exChanged=false;
-  for(const n of db.nodes.filter(n=>n.pub)){
+  for(const n of db.nodes.filter(n=>n.pub&&!unpubbing.has(n.pub))){
    const want=qidsUnder(db,n.id).filter(id=>{const x=Q(db,id);return x&&(x.ex||x.qi)}),have=n.pubEx||[];
    // 「自分用のみ」になった・外れた問題は、図を隠した形／もとの形で、公開側をコピーし直す
    const wasP=n.pubExP||[],nowP=want.filter(id=>isPrivSrc(Q(db,id).c));
    const add=want.filter(x=>!have.includes(x)||wasP.includes(x)!==nowP.includes(x)),rm=have.filter(x=>!want.includes(x));
-   for(const id of add){const s=await getDoc(doc(fs,'users',u.uid,'ex',id));if(s.exists())await setDoc(doc(fs,'public',n.pub,'ex',id),pubExBody(Q(db,id),s.data()));exCache.delete(n.pub+':'+id);qiCache.delete(n.pub+':'+id)}
+   for(const id of add){if(!n.pub||unpubbing.has(n.pub))break;const s=await getDoc(doc(fs,'users',u.uid,'ex',id));if(s.exists()&&n.pub&&!unpubbing.has(n.pub))await setDoc(doc(fs,'public',n.pub,'ex',id),pubExBody(Q(db,id),s.data()));exCache.delete(n.pub+':'+id);qiCache.delete(n.pub+':'+id)}
    for(const id of rm)await deleteDoc(doc(fs,'public',n.pub,'ex',id));
    if(add.length||rm.length){n.pubEx=want;if(nowP.length)n.pubExP=nowP;else delete n.pubExP;exChanged=true}
   }
@@ -984,7 +993,20 @@ async function flush(){
  finally{saving=false;if(pending&&u===user)saveTimer=setTimeout(flush,1500)}
 }
 const save=()=>{if(!user||!loaded)return;pending=true;setSync('保存中…');clearTimeout(saveTimer);saveTimer=setTimeout(flush,600)};
-const unpublish=async(pid,exIds)=>{delete lastPub[pid];try{for(const id of exIds||[])await deleteDoc(doc(fs,'public',pid,'ex',id));await deleteDoc(doc(fs,'public',pid))}catch(e){console.error(e)}};
+// 非公開にする：公開の保存が動いている途中なら終わるのを待ってから、解説・図のコピー、本体の順に消す（本体を先に消すと、
+// 解説・図のコピーを消す権限が確かめられなくなるため）。1つ失敗しても残りは消し、最後に本体が消えたことを確かめる
+const unpubbing=new Set();
+async function unpublish(pid,exIds){
+ if(!pid)return true;unpubbing.add(pid);delete lastPub[pid];
+ try{
+  for(let k=0;saving&&k<200;k++)await new Promise(r=>setTimeout(r,100));
+  // 記録している分に加えて、実際に公開側にある解説・図のコピーを探して、全部消す（保存の途中で書かれた分も残さない）
+  const ids=new Set(exIds||[]);try{const ls=await getDocs(collection(fs,'public',pid,'ex'));for(const d of ls.docs)ids.add(d.id)}catch(e){console.error(e)}
+  await Promise.allSettled([...ids].map(id=>deleteDoc(doc(fs,'public',pid,'ex',id))));
+  for(let k=0;k<3;k++){try{await deleteDoc(doc(fs,'public',pid));const s=await getDoc(doc(fs,'public',pid));if(!s.exists())return true}catch(e){console.error(e)}await new Promise(r=>setTimeout(r,500))}
+  return false;
+ }finally{unpubbing.delete(pid)}
+}
 window.addEventListener('beforeunload',e=>{if(pending||saving){flush();e.preventDefault()}});
 
 // ---- 画面の切り替え ----
@@ -1707,7 +1729,7 @@ function pubView(){
  h+=`<div class="tb"><button type="button" class="play" data-pplay="${n.id}"${n.q.length?'':' disabled'}>▶ この問題集を出題</button><button type="button" data-hidea aria-pressed="${hideA}">${hideA?'答えを表示':'答えを隠す'}</button><button type="button" data-copy="${pv.id}">リンクをコピー</button></div><ul class="ql${hideA?' hideA':''}">`;
  h+=n.q.map((id,qi)=>{const x=Q(st,id);if(!x)return'';const k=pv.id+':'+id,open=pexOpen.has(id);
   const wr=canWeak()?W()[wkey(pv.id,id)]:null;
-  return `<li style="display:block"><span class="qt"><b style="color:var(--sub);margin-right:8px">${qi+1}</b>${rb(x.q)}<small>${esc(listA(x))}</small>${parts(x.a).length>1?`<em class="k">完答（${x.ord?'順番どおり':'順不同'}）</em>`:''}${x.qi?'<em>図あり</em>':''}${x.hid||x.exh?'<em>図は作成者のみ</em>':''}${x.c?`<em>出典：${esc(x.c)}</em>`:''}${wr&&wr.miss?`<em class="wt m">間違えた ×${wr.miss}</em>`:''}</span>${canWeak()?`<span class="pwk">${wkBox('data-pflag',id,wr&&wr.flag)}${memBox('data-pmem',id,wr&&wr.mem)}</span>`:''}${x.ex?`<button type="button" class="pexb" data-pex="${id}">${open?'解説を閉じる':'解説を見る'}</button>${open?`<div class="exb"><div class="exc">${exCache.has(k)?(exCache.get(k)!=null?rbHtml(exCache.get(k)):'<p>解説が見つかりませんでした</p>'):'読み込み中…'}</div></div>`:''}`:''}</li>`}).join('')||'<li class="none" style="display:block">問題がありません。</li>';
+  return `<li style="display:block"><span class="qt"><b style="color:var(--sub);margin-right:8px">${qi+1}</b>${rb(x.q)}<small>${esc(listA(x))}</small>${parts(x.a).length>1?`<em class="k">完答（${x.ord?'順番どおり':'順不同'}）</em>`:''}${x.qi?'<em>図あり</em>':''}${x.hid||x.exh?'<em>図は作成者のみ</em>':''}${x.c?`<em>出典：${esc(x.c)}</em>`:''}${wr&&wr.miss?`<em class="wt m">間違えた ×${wr.miss}</em>`:''}</span>${canWeak()?`<span class="pwk">${wkBox('data-pflag',id,wr&&wr.flag)}${memBox('data-pmem',id,wr&&wr.mem)}</span>`:''}${x.ex?`<button type="button" class="pexb" data-pex="${id}">${open?'解説を閉じる':'解説を見る'}</button>${open?`<div class="exb"><div class="exc">${exCache.has(k)?(exCache.get(k)!=null?rbHtml(exCache.get(k)):'<p>解説を読み込めませんでした。少したってから開き直してください。</p>'):'読み込み中…'}</div></div>`:''}`:''}</li>`}).join('')||'<li class="none" style="display:block">問題がありません。</li>';
  return h+'</ul>';
 }
 
@@ -1791,8 +1813,11 @@ $('ex').addEventListener('click',async e=>{
  if('play' in d){playFrom('mine',d.play||null);return}
  if(d.ren){ren=d.ren;mk=del=pubAsk=null;drawEx();const el=$('nmIn');el.focus();el.select();return}
  if(d.pubset){pubAsk=d.pubset;mk=ren=del=null;drawEx();return}
- if(d.pubon){if($('cpOk')&&!$('cpOk').checked){$('cpOk').focus();return}const n=node(db,d.pubon),ni=$('pubNm');if(ni){const nm=ni.value.trim();if(!nm){ni.focus();return}try{await saveProfile(nm,myProf&&myProf.icon)}catch(err){console.error(err);note='表示名を保存できませんでした';drawEx();return}}n.pub=uid();n.pubEx=[];pubAsk=n.id;note=`「${n.n}」を公開しました`;pubList=null;commit();return}
- if(d.puboff){const n=node(db,d.puboff),pid=n.pub,ex=n.pubEx||[];delete n.pub;delete n.pubEx;pubAsk=null;note=`「${n.n}」を非公開にしました`;pubList=null;commit();unpublish(pid,ex);return}
+ if(d.pubon){if($('cpOk')&&!$('cpOk').checked){$('cpOk').focus();return}const n=node(db,d.pubon),ni=$('pubNm');if(ni){const nm=ni.value.trim();if(!nm){ni.focus();return}try{await saveProfile(nm,myProf&&myProf.icon)}catch(err){console.error(err);note='表示名を保存できませんでした';drawEx();return}}n.pub=n.pubPrev&&!unpubbing.has(n.pubPrev)?n.pubPrev:uid();delete n.pubPrev;n.pubEx=[];delete n.pubExP;pubAsk=n.id;note=`「${n.n}」を公開しました`;pubList=null;commit();return}
+ if(d.puboff){const n=node(db,d.puboff),pid=n.pub,ex=n.pubEx||[];if(!pid||unpubbing.has(pid))return;note='非公開にしています…';pubAsk=null;drawEx();
+  (async()=>{const ok=await unpublish(pid,ex);
+   if(!ok){note=`「${n.n}」を非公開にできませんでした。通信を確認して、もう一度「非公開にする」を押してください`;pubAsk=n.id;drawEx();return}
+   if(n.pub===pid){delete n.pub;delete n.pubEx;delete n.pubExP;n.pubPrev=pid}note=`「${n.n}」を非公開にしました`;pubList=null;pc=null;commit()})();return}
  if(d.del){del=d.del;mk=ren=pubAsk=null;drawEx();return}
  if(d.delok){const n=node(db,d.delok);const gone=db.nodes.filter(x=>isUnder(db,x.id,n.id));const pids=gone.filter(x=>x.pub).map(x=>[x.pub,x.pubEx||[]]);const ids=new Set(gone.map(x=>x.id));db.nodes=db.nodes.filter(x=>!ids.has(x.id));gc();del=null;note=`「${n.n}」を削除しました`;commit();pids.forEach(([p,ex])=>unpublish(p,ex));return}
  if(d.mv){openMove(d.mv);return}
@@ -1903,6 +1928,18 @@ $('ex').addEventListener('paste',e=>{
 });
 // ごみ箱の中で30日たったものの解説や図を、データベースから消す。バックアップから戻して問題が戻っていたら、ごみ箱から外すだけ
 // 前の版で消した問題の解説や図はごみ箱に入っていないので、最初の1回だけ探してごみ箱に入れる
+// 前の版の不具合で、非公開にしたのに公開側に残ってしまった問題集を、ログインのたびに探して消す
+// （自分が持ち主の公開データのうち、今どの分類・問題集からも公開していないもの）
+async function cleanPublic(){
+ const u=user;if(!u)return;
+ try{
+  const s=await getDocs(query(collection(fs,'public'),where('owner','==',u.uid)));if(u!==user)return;
+  const live=new Set(db.nodes.filter(n=>n.pub).map(n=>n.pub));
+  const stale=s.docs.map(d=>d.id).filter(id=>!live.has(id)&&!unpubbing.has(id));
+  for(const id of stale)await unpublish(id,[]);
+  if(stale.length){pubList=null;pc=null;if(tab==='pub')drawEx()}
+ }catch(e){console.error(e)}
+}
 async function purgeTrash(){
  const u=user;if(!u)return;let ch=false;const have=new Set(db.qs.map(x=>x.id));
  try{
@@ -2111,6 +2148,7 @@ async function loadUser(u){
  layout();drawScope();drawEx();newGame();
  loadFollows();
  setTimeout(purgeTrash,3000);
+ setTimeout(cleanPublic,4000);
  statsQ=null;adm=null;setTimeout(()=>touchStats(true),2000);
 }
 $('bReload').addEventListener('click',()=>{$('bReload').hidden=true;$('loadT').textContent='読み込み中…';if(user)loadUser(user)});
